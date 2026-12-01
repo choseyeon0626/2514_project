@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>너의 연애 고민을 말해봐!!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@400;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #fff;
+      --title: #111;
+      --card-title: #8a0b4d;
+      --text: #3a3a3a;
+      --sub: #7a7a7a;
+      --pink: #ec4899;
+      --glass: rgba(255, 255, 255, .55);
+      --glass-h: rgba(255, 255, 255, .65);
+      --glass-b: rgba(236, 72, 153, .1);
+      --sans: "SUIT", "SUIT Variable", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+      --serif: "KoPubWorldBatang", "KoPub Batang", "KoPubWorld바탕체", "Noto Serif KR", serif;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media(prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #1a1020;
+        --title: #fff;
+        --card-title: #f9a8d4;
+        --text: #eee;
+        --sub: #b9a8c0;
+        --glass: rgba(40, 20, 50, .5);
+        --glass-h: rgba(50, 25, 60, .6);
+        --glass-b: rgba(255, 255, 255, .08)
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #1a1020;
+      --title: #fff;
+      --card-title: #f9a8d4;
+      --text: #eee;
+      --sub: #b9a8c0;
+      --glass: rgba(40, 20, 50, .5);
+      --glass-h: rgba(50, 25, 60, .6);
+      --glass-b: rgba(255, 255, 255, .08)
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden
+    }
+
+    #bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden
+    }
+
+    .bg-item {
+      position: absolute;
+      top: 0;
+      will-change: transform, opacity;
+      animation: fall linear infinite
+    }
+
+    .blob-in {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: .6;
+      animation: breathe ease-in-out infinite alternate
+    }
+
+    @keyframes breathe {
+      from {
+        transform: translate(-6%, -4%) scale(.9)
+      }
+
+      to {
+        transform: translate(6%, 5%) scale(1.12)
+      }
+    }
+
+    .sway {
+      animation: sway ease-in-out infinite alternate
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(-30vh) rotate(-8deg);
+        opacity: 0
+      }
+
+      10% {
+        opacity: 1
+      }
+
+      90% {
+        opacity: 1
+      }
+
+      100% {
+        transform: translateY(120vh) rotate(8deg);
+        opacity: 0
+      }
+    }
+
+    @keyframes sway {
+      from {
+        transform: translateX(-14px)
+      }
+
+      to {
+        transform: translateX(14px)
+      }
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      width: min(1180px, 100% - 32px);
+      margin: 0 auto;
+      padding: 48px 0 80px
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px
+    }
+
+    h1 {
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--title);
+      margin: 0
+    }
+
+    .sub {
+      font-family: var(--serif);
+      color: var(--sub);
+      margin: 0 0 28px;
+      font-size: 15px
+    }
+
+    .write-btn {
+      font: 600 15px var(--sans);
+      color: #fff;
+      background: linear-gradient(135deg, #ec4899, #f472b6);
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 22px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(236, 72, 153, .35)
+    }
+
+    .write-btn:hover {
+      transform: translateY(-2px)
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px 20px
+    }
+
+    .card {
+      min-height: 445px;
+      padding: 24px 20px;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+      background: var(--glass);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid var(--glass-b);
+      box-shadow: 0 8px 32px rgba(236, 72, 153, .12), inset 0 1px 0 rgba(255, 255, 255, .3);
+      transition: transform .25s, box-shadow .25s, background .25s
+    }
+
+    @supports not (backdrop-filter:blur(1px)) {
+      .card {
+        background: rgba(255, 255, 255, .92)
+      }
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      background: var(--glass-h);
+      box-shadow: 0 14px 40px rgba(236, 72, 153, .22), inset 0 1px 0 rgba(255, 255, 255, .8)
+    }
+
+    .card.voted {
+      border: 1px solid rgba(236, 72, 153, .4)
+    }
+
+    .c-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--card-title);
+      margin: 8px 0 6px;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden
+    }
+
+    .date {
+      font-family: var(--serif);
+      font-size: 16px;
+      color: var(--sub);
+      margin-bottom: 12px
+    }
+
+    .body {
+      font-family: var(--serif);
+      font-size: 16px;
+      line-height: 1.6;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin: 0
+    }
+
+    .vote {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 130px
+    }
+
+    .row {
+      flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 48px
+    }
+
+    .opt {
+      font: 400 16px var(--serif);
+      color: var(--text);
+      background: none;
+      border: 0;
+      cursor: pointer;
+      padding: 6px 4px;
+      transition: all .25s ease
+    }
+
+    .opt:hover {
+      color: var(--card-title)
+    }
+
+    .vs {
+      font: 400 40px var(--serif);
+      color: var(--text);
+      line-height: 1
+    }
+
+    .card.voted .opt {
+      pointer-events: none;
+      opacity: .5
+    }
+
+    .card.voted .opt.sel {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--card-title);
+      opacity: 1
+    }
+
+    .pop {
+      animation: pop .35s ease
+    }
+
+    @keyframes pop {
+      0% {
+        transform: scale(1.15)
+      }
+
+      100% {
+        transform: scale(1)
+      }
+    }
+
+    .badge {
+      display: none;
+      font: 600 12px var(--sans);
+      color: #fff;
+      background: var(--pink);
+      border-radius: 999px;
+      padding: 4px 10px
+    }
+
+    .card.voted .badge {
+      display: inline-block
+    }
+
+    .bar {
+      display: none;
+      width: 100%;
+      max-width: 280px;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(122, 122, 122, .25);
+      overflow: hidden
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #ec4899, #f9a8d4)
+    }
+
+    .pct {
+      display: none;
+      font: 13px var(--sans);
+      color: var(--sub)
+    }
+
+    .card.voted .bar {
+      display: block
+    }
+
+    .card.voted .pct {
+      display: block
+    }
+
+    .author {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--sub)
+    }
+
+    .av {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex: none;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, .8), 0 2px 8px rgba(236, 72, 153, .25)
+    }
+
+    .av svg {
+      display: block;
+      width: 100%;
+      height: 100%
+    }
+
+    dialog {
+      border: 0;
+      border-radius: 20px;
+      padding: 24px;
+      width: min(440px, 100% - 32px);
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 20px 60px rgba(236, 72, 153, .35)
+    }
+
+    dialog::backdrop {
+      background: rgba(60, 10, 40, .4);
+      backdrop-filter: blur(4px)
+    }
+
+    dialog h2 {
+      margin: 0 0 14px;
+      color: var(--card-title)
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--sub);
+      margin: 10px 0 4px
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      font: 16px var(--serif);
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(236, 72, 153, .4);
+      background: transparent;
+      color: var(--text)
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical
+    }
+
+    .warn {
+      font-size: 12px;
+      color: var(--sub);
+      margin: 10px 0 0;
+      line-height: 1.5
+    }
+
+    .btns {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 16px
+    }
+
+    .btns button {
+      font: 600 14px var(--sans);
+      border-radius: 999px;
+      padding: 10px 18px;
+      border: 0;
+      cursor: pointer
+    }
+
+    .ghost {
+      background: rgba(122, 122, 122, .2);
+      color: var(--text)
+    }
+
+    .ok {
+      background: var(--pink);
+      color: #fff
+    }
+
+    #sentinel {
+      height: 40px;
+      text-align: center;
+      color: var(--sub);
+      font-size: 13px;
+      margin-top: 20px
+    }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      background: #8a0b4d;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity .3s;
+      z-index: 9;
+      pointer-events: none
+    }
+
+    @media(max-width:1199px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+    }
+
+    @media(max-width:767px) {
+      .grid {
+        grid-template-columns: 1fr
+      }
+
+      h1 {
+        font-size: 28px
+      }
+
+      main {
+        padding-top: 28px
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+      .bg-item,
+      .sway,
+      .blob-in {
+        animation: none !important;
+        opacity: .7
+      }
+
+      .card,
+      .opt {
+        transition: none
+      }
+
+      .pop {
+        animation: none
+      }
+    }
+
+    /* refined, calmer visual direction */
+    :root {
+      --pink: #db4f91;
+      --glass-b: rgba(219, 79, 145, .13)
+    }
+
+    body {
+      background: linear-gradient(145deg, #fffafd 0%, #fff 48%, #f8fbff 100%)
+    }
+
+    #bg {
+      opacity: .42
+    }
+
+    .blob-in {
+      filter: blur(90px);
+      opacity: .32;
+      animation-duration: 22s !important
+    }
+
+    .bg-item {
+      animation-duration: 45s !important
+    }
+
+    main {
+      padding-top: 64px
+    }
+
+    h1 {
+      letter-spacing: -1.5px;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.25
+    }
+
+    .sub {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #85818a
+    }
+
+    .write-btn {
+      background: linear-gradient(135deg, #d94d91, #e887b6);
+      box-shadow: 0 5px 16px rgba(217, 77, 145, .2);
+      transition: transform .2s, box-shadow .2s
+    }
+
+    .write-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(217, 77, 145, .25)
+    }
+
+    .grid {
+      gap: 24px
+    }
+
+    .card {
+      min-height: 390px;
+      padding: 30px 24px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, .78);
+      backdrop-filter: blur(12px) saturate(120%);
+      -webkit-backdrop-filter: blur(12px) saturate(120%);
+      border: 1px solid rgba(226, 190, 210, .3);
+      box-shadow: 0 10px 30px rgba(70, 35, 60, .045), inset 0 1px 0 rgba(255, 255, 255, .8)
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      background: rgba(255, 255, 255, .92);
+      box-shadow: 0 16px 34px rgba(70, 35, 60, .08), inset 0 1px 0 rgba(255, 255, 255, .9)
+    }
+
+    .c-title {
+      font-size: 19px;
+      color: #a34273;
+      letter-spacing: -.35px
+    }
+
+    .date {
+      font-family: var(--sans);
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 16px
+    }
+
+    .body {
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.75;
+      color: #555
+    }
+
+    .opt {
+      font-family: var(--sans);
+      font-size: 15px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(244, 224, 237, .45);
+      transition: background .2s, color .2s, transform .2s
+    }
+
+    .opt:hover {
+      background: #f7e3ee;
+      color: #a34273;
+      transform: translateY(-1px)
+    }
+
+    .vs {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      color: #b6a0ad
+    }
+
+    .card.voted .opt.sel {
+      font-size: 16px;
+      border: 1px solid rgba(219, 79, 145, .25);
+      background: #f8e3ef
+    }
+
+    .bar {
+      height: 6px;
+      background: #eee5eb
+    }
+
+    .bar i {
+      background: linear-gradient(90deg, #d94d91, #e9a6c8)
+    }
+
+    .author {
+      font-family: var(--sans)
+    }
+
+    dialog {
+      border-radius: 24px;
+      box-shadow: 0 24px 80px rgba(70, 35, 60, .18)
+    }
+
+    input,
+    textarea {
+      font-family: var(--sans);
+      border-color: rgba(219, 79, 145, .2);
+      background: rgba(255, 255, 255, .7)
+    }
+
+    .ok {
+      background: linear-gradient(135deg, #d94d91, #e887b6)
+    }
+
+    #toast {
+      background: #a34273;
+      box-shadow: 0 8px 24px rgba(163, 66, 115, .18)
+    }
+
+    @media(max-width:767px) {
+      main {
+        padding-top: 36px
+      }
+
+      .card {
+        min-height: 350px;
+        padding: 24px 20px
+      }
+    }
+
+    @media(prefers-color-scheme:dark) {
+      body {
+        background: var(--bg)
+      }
+
+      .card {
+        background: var(--glass);
+        border-color: var(--glass-b)
+      }
+
+      .body {
+        color: var(--text)
+      }
+
+      .opt {
+        background: rgba(90, 50, 75, .25)
+      }
+    }
+
+    /* Letter-by-letter case workflow */
+    .case-intro {
+      display: grid;
+      grid-template-columns: minmax(240px, 36%) 1fr;
+      align-items: center;
+      gap: clamp(24px, 5vw, 64px);
+      padding: clamp(28px, 5vw, 58px);
+      border: 1px solid #eadce6;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, .86);
+      box-shadow: 0 18px 50px rgba(80, 45, 70, .06);
+    }
+
+    .case-intro[hidden] {
+      display: none
+    }
+
+    .letter-art {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(140deg, #e7f2fa, #f4e9f3);
+      border-radius: 24px;
+      min-height: 250px;
+      padding: 20px
+    }
+
+    .letter-art img {
+      width: min(100%, 330px);
+      height: auto;
+      filter: drop-shadow(0 16px 18px rgba(70, 100, 130, .12))
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #a34273
+    }
+
+    .intro-copy h2 {
+      font-size: clamp(24px, 3vw, 34px);
+      letter-spacing: -1px;
+      margin: 10px 0 12px;
+      color: #332b32
+    }
+
+    .intro-copy p {
+      color: #7c747b;
+      line-height: 1.85;
+      font-size: 15px
+    }
+
+    .case-count {
+      margin: 22px 0 14px;
+      font-size: 13px;
+      color: #a34273;
+      font-weight: 700
+    }
+
+    .start-btn,
+    .next-btn {
+      border: 0;
+      border-radius: 15px;
+      padding: 15px 22px;
+      background: linear-gradient(135deg, #d94d91, #e887b6);
+      color: #fff;
+      font: 700 15px var(--sans);
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(217, 77, 145, .18);
+      transition: .2s
+    }
+
+    .start-btn:hover,
+    .next-btn:not(:disabled):hover {
+      transform: translateY(-2px)
+    }
+
+    .start-btn span,
+    .next-btn span {
+      padding-left: 14px
+    }
+
+    /* 1번 파일에서 가져온 편지 봉투 열기 애니메이션 */
+    .scene {
+      width: min(520px, 94vw);
+      height: 490px;
+      margin: 0 auto;
+      position: relative;
+      display: grid;
+      place-items: center
+    }
+
+    .hint {
+      position: absolute;
+      bottom: 22px;
+      color: #aaa;
+      font-size: 13px;
+      letter-spacing: -.02em;
+      transition: opacity .5s
+    }
+
+    .envelope-wrap {
+      position: absolute;
+      width: min(360px, 78vw);
+      height: 230px;
+      top: 180px;
+      cursor: pointer;
+      filter: drop-shadow(0 14px 22px #6e9db51c);
+      transition: transform .7s
+    }
+
+    .envelope-wrap:hover {
+      transform: translateY(-4px)
+    }
+
+    .env-back {
+      position: absolute;
+      inset: 0;
+      background: #70a9ca;
+      border-radius: 5px;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%)
+    }
+
+    .env-left,
+    .env-right {
+      position: absolute;
+      inset: 0
+    }
+
+    .env-left {
+      background: linear-gradient(110deg, #a9d2e7, #80b7d4);
+      clip-path: polygon(0 0, 50% 53%, 0 100%)
+    }
+
+    .env-right {
+      background: linear-gradient(250deg, #9cc9e0, #79b3d1);
+      clip-path: polygon(100% 0, 50% 53%, 100% 100%)
+    }
+
+    .env-front {
+      position: absolute;
+      inset: 0;
+      background: #9fcbe2;
+      clip-path: polygon(0 100%, 50% 42%, 100% 100%)
+    }
+
+    .env-flap {
+      position: absolute;
+      inset: 0;
+      background: #78afd0;
+      clip-path: polygon(0 0, 100% 0, 50% 62%);
+      transform-origin: top;
+      transition: transform .8s cubic-bezier(.2, .8, .2, 1);
+      z-index: 5
+    }
+
+    .letter-mini {
+      position: absolute;
+      width: 190px;
+      height: 270px;
+      left: 50%;
+      top: -150px;
+      transform: translateX(-50%) rotate(8deg);
+      background: #fff;
+      border-radius: 8px;
+      padding: 19px 17px;
+      box-shadow: 0 8px 20px #00000012;
+      z-index: 2;
+      transition: transform 1.1s cubic-bezier(.2, .75, .2, 1), top 1.1s, opacity .4s;
+      overflow: hidden
+    }
+
+    .letter-mini .tiny {
+      font-size: 8px;
+      color: #b05a82;
+      font-weight: 700;
+      line-height: 1.45
+    }
+
+    .letter-mini h3 {
+      font-size: 11px;
+      line-height: 1.5;
+      margin: 10px 0 8px;
+      color: #7b3158
+    }
+
+    .letter-mini p {
+      font-size: 8px;
+      line-height: 1.7;
+      color: #81777e;
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden
+    }
+
+    .letter-mini .vs {
+      margin-top: 25px;
+      text-align: center;
+      font-family: Georgia, serif;
+      font-size: 12px;
+      color: #554b52;
+      font-weight: 400
+    }
+
+    .scene.opening .env-flap {
+      transform: rotateX(180deg);
+      z-index: 0
+    }
+
+    .scene.opening .letter-mini {
+      top: -225px;
+      transform: translateX(-50%) rotate(0deg) scale(1.05);
+      z-index: 6
+    }
+
+    .scene.opening .envelope-wrap {
+      transform: translateY(28px) scale(.96)
+    }
+
+    .scene.opening .hint {
+      opacity: 0
+    }
+
+    .scene.fade-out .envelope-wrap {
+      opacity: 0;
+      transform: translateY(90px) scale(.85);
+      transition: all .7s
+    }
+
+    .case-letter.waiting {
+      display: none;
+      opacity: 0;
+      transform: translateY(24px) scale(.985)
+    }
+
+    .case-letter.reveal {
+      display: block;
+      animation: cardIn .75s .05s forwards cubic-bezier(.2, .8, .2, 1)
+    }
+
+    @keyframes cardIn {
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1)
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+      .envelope-wrap,
+      .env-flap,
+      .letter-mini {
+        transition: none
+      }
+
+      .case-letter.reveal {
+        animation: none;
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .case-stage {
+      max-width: 850px;
+      margin: 20px auto 0
+    }
+
+    .case-stage[hidden] {
+      display: none
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      color: #a34273;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-bottom: 10px
+    }
+
+    .progress-track {
+      height: 6px;
+      background: #f0e5eb;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 24px
+    }
+
+    .progress-track i {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #d94d91, #e9a6c8);
+      transition: width .4s
+    }
+
+    .case-letter {
+      position: relative;
+      padding: clamp(28px, 5vw, 48px);
+      border-radius: 28px;
+      background: #fff;
+      border: 1px solid #eadce6;
+      box-shadow: 0 20px 60px rgba(80, 45, 70, .07);
+      overflow: hidden
+    }
+
+    .case-letter:before {
+      content: '✉';
+      position: absolute;
+      right: 22px;
+      top: 18px;
+      font-size: 40px;
+      opacity: .08;
+      transform-origin: center;
+    }
+
+    .case-letter.reveal:before {
+      animation: stampPop .7s .25s both
+    }
+
+    @keyframes stampPop {
+      0% {
+        opacity: 0;
+        transform: scale(.4) rotate(-20deg)
+      }
+
+      70% {
+        opacity: .16;
+        transform: scale(1.2) rotate(8deg)
+      }
+
+      100% {
+        opacity: .08;
+        transform: scale(1) rotate(0)
+      }
+    }
+
+    .case-actions.reveal {
+      animation: choicesIn .5s .35s both
+    }
+
+    @keyframes choicesIn {
+      from {
+        opacity: 0;
+        transform: translateY(16px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .case-tag {
+      display: inline-flex;
+      padding: 7px 12px;
+      border-radius: 99px;
+      background: #f8e7f0;
+      color: #a34273;
+      font-size: 12px;
+      font-weight: 700
+    }
+
+    .case-letter h2 {
+      margin: 20px 0 16px;
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing: -.8px;
+      color: #332b32;
+      line-height: 1.45
+    }
+
+    .case-message {
+      font-size: 16px;
+      line-height: 2;
+      color: #625860;
+      white-space: pre-line
+    }
+
+    .case-sender {
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1px dashed #e5d5df;
+      color: #a34273;
+      font-size: 13px
+    }
+
+    .case-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 18px 0
+    }
+
+    .case-choice {
+      padding: 18px 20px;
+      border-radius: 18px;
+      border: 1px solid #e8d8e2;
+      background: rgba(255, 255, 255, .9);
+      color: #55424e;
+      font: 600 15px/1.6 var(--sans);
+      cursor: pointer;
+      transition: .2s
+    }
+
+    .case-choice:hover {
+      border-color: #d94d91;
+      background: #fff5fa;
+      transform: translateY(-2px)
+    }
+
+    .case-choice.selected {
+      border-color: #d94d91;
+      background: #f8e3ef;
+      color: #a34273;
+      box-shadow: 0 5px 18px rgba(217, 77, 145, .12)
+    }
+
+    .case-choice:disabled {
+      cursor: default
+    }
+
+    .vote-results {
+      margin: 12px 0 20px;
+      padding: 16px;
+      border: 1px solid #ead9e3;
+      border-radius: 18px;
+      background: #fffafc
+    }
+
+    .vote-results h3 {
+      font-size: 14px;
+      margin: 0 0 12px;
+      color: #8f426d
+    }
+
+    .vote-row {
+      margin: 10px 0
+    }
+
+    .vote-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: #55424e;
+      margin-bottom: 6px
+    }
+
+    .vote-track {
+      height: 12px;
+      border-radius: 99px;
+      background: #eee4e9;
+      overflow: hidden
+    }
+
+    .vote-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #e58bb7, #c64e91);
+      border-radius: 99px;
+      transition: width .35s
+    }
+
+    .vote-foot {
+      font-size: 12px;
+      color: #8d7c87;
+      margin-top: 10px
+    }
+
+    .vote-results[hidden] {
+      display: none
+    }
+
+    .case-navigation {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px
+    }
+
+    .next-btn:disabled {
+      opacity: .4;
+      cursor: default;
+      box-shadow: none
+    }
+
+    .back-btn {
+      background: transparent;
+      border: 0;
+      color: #888;
+      font: 14px var(--sans);
+      cursor: pointer;
+      padding: 12px
+    }
+
+    .case-finished {
+      text-align: center;
+      padding: 45px 20px
+    }
+
+    .case-finished h2 {
+      color: #a34273;
+      font-size: 28px
+    }
+
+    .case-finished p {
+      line-height: 1.8;
+      color: #777
+    }
+
+    @media(max-width:767px) {
+      .case-intro {
+        grid-template-columns: 1fr;
+        padding: 24px
+      }
+
+      .letter-art {
+        min-height: 180px
+      }
+
+      .letter-art img {
+        max-width: 230px
+      }
+
+      .case-actions {
+        grid-template-columns: 1fr
+      }
+
+      .case-letter {
+        padding: 28px 22px
+      }
+
+      .case-navigation {
+        flex-wrap: wrap
+      }
+
+      .back-btn {
+        order: 2
+      }
+
+      .scene {
+        height: 430px
+      }
+
+      .envelope-wrap {
+        top: 155px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="bg" aria-hidden="true"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="hrt" viewBox="0 0 244 242">
+      <g clip-path="url(#clip0_17_441)">
+        <path
+          d="M172.126 185.041C170.091 186.739 167.459 187.566 164.818 187.329L72.2733 179.031C71.4984 178.962 70.7578 178.81 70.0514 178.576C41.5716 173.336 21.4831 147.05 24.0816 118.028C25.3964 103.398 32.2203 90.0517 43.3095 80.4323C51.8983 72.9819 62.4063 68.3543 73.5239 67.0238C76.6167 57.007 82.4682 47.9729 90.4754 41.027C102.169 30.8834 117.093 26.0659 132.505 27.4434C161.541 30.0429 183.823 54.493 183.922 83.4509C184.019 84.1879 184.043 84.9481 183.975 85.7089L175.683 178.261C175.45 180.846 174.232 183.226 172.276 184.924C172.23 184.963 172.185 185.002 172.132 185.048L172.126 185.041Z"
+          fill="url(#paint0_linear_17_441)" stroke-miterlimit="10" stroke="#040000" />
+        <path
+          d="M173.902 84.8096C174.513 60.517 156.156 39.5992 131.614 37.4037C107.037 35.1987 85.2189 52.5632 81.5541 76.6321C57.2156 75.968 36.247 94.3427 34.0419 118.919C31.8389 143.468 49.1565 165.247 73.1791 168.965L73.1645 169.071L165.716 177.362L173.745 87.8184L174.014 84.8177L173.909 84.8031L173.902 84.8096Z"
+          fill="url(#paint1_linear_17_441)" />
+        <path
+          d="M53.0613 114.884C55.113 105.394 53.7787 97.0531 50.081 96.2536C46.3833 95.4541 41.7224 102.499 39.6707 111.989C37.619 121.479 38.9533 129.82 42.651 130.62C46.3487 131.419 51.0096 124.374 53.0613 114.884Z"
+          fill="#FCE8F0" />
+        <path
+          d="M154.655 61.1421L170.758 70.5648L184.711 58.1571L180.723 76.3902L196.827 85.8129L178.251 87.6561L174.269 105.897L166.778 88.7913L148.209 90.6421L162.147 78.2334L154.655 61.1421Z"
+          fill="#FFF100" />
+        <path
+          d="M174.354 106.697L166.631 89.0644L147.47 90.9654L161.854 78.1701L154.131 60.5378L170.745 70.259L185.129 57.4637L181.015 76.2692L197.629 85.9904L178.468 87.8913L174.354 106.697ZM148.948 90.3188L166.938 88.5333L174.192 105.09L178.054 87.4295L196.045 85.644L180.445 76.5122L184.307 58.8515L170.808 70.8661L155.208 61.7343L162.462 78.2912L148.963 90.3057L148.948 90.3188Z"
+          fill="#040000" />
+        <path
+          d="M175.317 109.211L178.038 115.429L182.996 110.784L180.527 117.109L187.311 117.314L181.091 120.048L185.738 124.993L179.413 122.524L179.2 129.314L176.48 123.095L171.521 127.741L173.99 121.416L167.207 121.211L173.426 118.476L168.779 113.532L175.105 116.001L175.317 109.211Z"
+          fill="#FFF100" />
+        <path
+          d="M186.678 125.634L179.649 122.888L179.412 130.428L176.386 123.521L170.887 128.688L173.633 121.66L166.093 121.422L172.999 118.396L167.832 112.897L174.861 115.643L175.098 108.103L178.131 115.018L183.63 109.85L180.884 116.879L188.423 117.116L181.509 120.149L186.677 125.648L186.678 125.634ZM179.176 122.159L184.804 124.36L180.672 119.962L186.203 117.533L180.163 117.345L182.363 111.717L177.965 115.85L175.536 110.318L175.349 116.359L169.72 114.158L173.853 118.556L168.321 120.985L174.362 121.173L172.162 126.801L176.56 122.668L178.988 128.2L179.176 122.159Z"
+          fill="#040000" />
+      </g>
+      <defs>
+        <linearGradient id="paint0_linear_17_441" x1="191.421" y1="133.605" x2="35.5316" y2="79.7527"
+          gradientUnits="userSpaceOnUse">
+          <animateTransform attributeName="gradientTransform" type="rotate" values="0 122 121;360 122 121" dur="18s"
+            repeatCount="indefinite" />
+          <stop stop-color="#E1358D" />
+          <stop offset="1" stop-color="#F9D5E5" />
+        </linearGradient>
+        <linearGradient id="paint1_linear_17_441" x1="176.171" y1="104.274" x2="22.5698" y2="119.353"
+          gradientUnits="userSpaceOnUse">
+          <animateTransform attributeName="gradientTransform" type="rotate" values="360 122 121;0 122 121" dur="26s"
+            repeatCount="indefinite" />
+          <stop stop-color="#E1358D" />
+          <stop offset="1" stop-color="#F9D5E5" />
+        </linearGradient>
+        <clipPath id="clip0_17_441">
+          <rect width="179.07" height="164.43" fill="white" transform="translate(0 117.34) rotate(-40.9403)" />
+        </clipPath>
+      </defs>
+    </symbol>
+    <symbol id="hrt2" viewBox="0 0 244 242">
+      <g clip-path="url(#clip0b)">
+        <path
+          d="M172.126 185.041C170.091 186.739 167.459 187.566 164.818 187.329L72.2733 179.031C71.4984 178.962 70.7578 178.81 70.0514 178.576C41.5716 173.336 21.4831 147.05 24.0816 118.028C25.3964 103.398 32.2203 90.0517 43.3095 80.4323C51.8983 72.9819 62.4063 68.3543 73.5239 67.0238C76.6167 57.007 82.4682 47.9729 90.4754 41.027C102.169 30.8834 117.093 26.0659 132.505 27.4434C161.541 30.0429 183.823 54.493 183.922 83.4509C184.019 84.1879 184.043 84.9481 183.975 85.7089L175.683 178.261C175.45 180.846 174.232 183.226 172.276 184.924C172.23 184.963 172.185 185.002 172.132 185.048L172.126 185.041Z"
+          fill="url(#paint0b)" stroke-miterlimit="10" stroke="#040000" />
+        <path
+          d="M173.902 84.8096C174.513 60.517 156.156 39.5992 131.614 37.4037C107.037 35.1987 85.2189 52.5632 81.5541 76.6321C57.2156 75.968 36.247 94.3427 34.0419 118.919C31.8389 143.468 49.1565 165.247 73.1791 168.965L73.1645 169.071L165.716 177.362L173.745 87.8184L174.014 84.8177L173.909 84.8031L173.902 84.8096Z"
+          fill="url(#paint1b)" />
+        <path
+          d="M53.0613 114.884C55.113 105.394 53.7787 97.0531 50.081 96.2536C46.3833 95.4541 41.7224 102.499 39.6707 111.989C37.619 121.479 38.9533 129.82 42.651 130.62C46.3487 131.419 51.0096 124.374 53.0613 114.884Z"
+          fill="#FCE8F0" />
+        <path
+          d="M154.655 61.1421L170.758 70.5648L184.711 58.1571L180.723 76.3902L196.827 85.8129L178.251 87.6561L174.269 105.897L166.778 88.7913L148.209 90.6421L162.147 78.2334L154.655 61.1421Z"
+          fill="#FFF100" />
+        <path
+          d="M174.354 106.697L166.631 89.0644L147.47 90.9654L161.854 78.1701L154.131 60.5378L170.745 70.259L185.129 57.4637L181.015 76.2692L197.629 85.9904L178.468 87.8913L174.354 106.697ZM148.948 90.3188L166.938 88.5333L174.192 105.09L178.054 87.4295L196.045 85.644L180.445 76.5122L184.307 58.8515L170.808 70.8661L155.208 61.7343L162.462 78.2912L148.963 90.3057L148.948 90.3188Z"
+          fill="#040000" />
+        <path
+          d="M175.317 109.211L178.038 115.429L182.996 110.784L180.527 117.109L187.311 117.314L181.091 120.048L185.738 124.993L179.413 122.524L179.2 129.314L176.48 123.095L171.521 127.741L173.99 121.416L167.207 121.211L173.426 118.476L168.779 113.532L175.105 116.001L175.317 109.211Z"
+          fill="#FFF100" />
+        <path
+          d="M186.678 125.634L179.649 122.888L179.412 130.428L176.386 123.521L170.887 128.688L173.633 121.66L166.093 121.422L172.999 118.396L167.832 112.897L174.861 115.643L175.098 108.103L178.131 115.018L183.63 109.85L180.884 116.879L188.423 117.116L181.509 120.149L186.677 125.648L186.678 125.634ZM179.176 122.159L184.804 124.36L180.672 119.962L186.203 117.533L180.163 117.345L182.363 111.717L177.965 115.85L175.536 110.318L175.349 116.359L169.72 114.158L173.853 118.556L168.321 120.985L174.362 121.173L172.162 126.801L176.56 122.668L178.988 128.2L179.176 122.159Z"
+          fill="#040000" />
+      </g>
+      <defs>
+        <linearGradient id="paint0b" x1="191.421" y1="133.605" x2="35.5316" y2="79.7527" gradientUnits="userSpaceOnUse">
+          <animateTransform attributeName="gradientTransform" type="rotate" values="0 122 121;360 122 121" dur="22s"
+            repeatCount="indefinite" />
+          <stop stop-color="#0EA5E9" />
+          <stop offset="1" stop-color="#E0F2FE" />
+        </linearGradient>
+        <linearGradient id="paint1b" x1="176.171" y1="104.274" x2="22.5698" y2="119.353" gradientUnits="userSpaceOnUse">
+          <animateTransform attributeName="gradientTransform" type="rotate" values="360 122 121;0 122 121" dur="30s"
+            repeatCount="indefinite" />
+          <stop stop-color="#0EA5E9" />
+          <stop offset="1" stop-color="#E0F2FE" />
+        </linearGradient>
+        <clipPath id="clip0b">
+          <rect width="179.07" height="164.43" fill="white" transform="translate(0 117.34) rotate(-40.9403)" />
+        </clipPath>
+      </defs>
+    </symbol>
+  </svg>
+
+  <main>
+    <header>
+      <h1>너의 연애 고민을 말해봐!!</h1>
+      <button class="write-btn" id="openWrite">✏️ 고민 의뢰하기</button>
+    </header>
+    <p class="sub">도착한 고민 편지를 하나씩 읽고, 따뜻한 해결책을 함께 찾아보자.</p>
+    <section class="case-intro" id="caseIntro">
+      <div class="letter-art"><img
+          src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iX+ugiOydtOyWtF8yIiBkYXRhLW5hbWU9IuugiOydtOyWtCAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNzQ0LjA1IDYxOS4wNCI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogdXJsKCNf66y07KCcX+q3uOudvOuUlOyWuO2KuF8zNTYpOwogICAgICB9CgogICAgICAuY2xzLTIgewogICAgICAgIGZpbGw6ICM2MDlhYzI7CiAgICAgIH0KCiAgICAgIC5jbHMtMyB7CiAgICAgICAgZmlsbDogIzllYzZlMTsKICAgICAgICBzdHJva2U6ICM5ZWM2ZmI7CiAgICAgICAgc3Ryb2tlLW1pdGVybGltaXQ6IDEwOwogICAgICAgIHN0cm9rZS13aWR0aDogLjc3cHg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Il/rrLTsoJxf6re4652865SU7Ja47Yq4XzM1NiIgZGF0YS1uYW1lPSLrrLTsoJwg6re4652865SU7Ja47Yq4IDM1NiIgeDE9IjEuMSIgeTE9IjQxNC4yMyIgeDI9Ijc0Mi45NSIgeTI9IjQxNC4yMyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM5ZWM2ZTEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzYwOWFjMiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM5ZWM2ZTEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxnIGlkPSJf66CI7J207Ja0XzEtMiIgZGF0YS1uYW1lPSLroIjsnbTslrQgMSI+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTIiIGQ9Ik03MzcuOTIsMjA2Ljg0bC02Ny40NS0zOS43Mi0xNTguODItOTMuNTNMMzk3LjUzLDYuMzlzMCwwLDAsMGMtMTQuNDYtOC41Mi0zNi41NS04LjUyLTUxLjAxLDBMNzMuNTgsMTY3LjEyLDYuMTMsMjA2Ljg0SDEuMXY0MTEuODFoNzQxLjg1VjIwNi44NEg3MzcuOTJaIi8+CiAgICA8Zz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNzQyLjk1LDIwOS44bC0yOTYuNTgsMTcxLjIzLTQ4Ljg0LTM5LjE0czAsMCwwLDBjLTE0LjQ2LTExLjU4LTM2LjU1LTExLjU4LTUxLjAxLDBsLTQ4Ljg1LDM5LjE0TDEuMSwyMDkuOHY0MDguODVoNzQxLjg1LDBzMCwwLDAsMFYyMDkuOFoiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0zIiBkPSJNNjcwLjQ3LDU2MC41OGwtMTU4LjgyLTEyNy4yNS0xMTQuMTItOTEuNDRzMCwwLDAsMGMtMTQuNDYtMTEuNTgtMzYuNTUtMTEuNTgtNTEuMDEsMGwtMjcyLjk0LDIxOC42OUwxLjEsNjE4LjY1aDc0MS44NUw2NzAuNDcsNTYwLjU4WiIvPgogICAgPC9nPgogIDwvZz4KPC9zdmc+"
+          alt="편지 봉투"></div>
+      <div class="intro-copy"><span class="eyebrow">LOVE LETTER DESK</span>
+        <h2>오늘 도착한 고민 편지</h2>
+        <p>누군가의 마음속에 담긴 이야기를 차례대로 만나봐요.<br>정답을 맞히기보다 서로의 마음을 이해하는 시간이 될 거예요.</p>
+        <div class="case-count" id="caseCount">편지 0개 도착</div><button class="start-btn" id="startCases">편지 열어보기
+          <span>→</span></button>
+      </div>
+    </section>
+    <section class="case-stage" id="caseStage" hidden>
+      <div class="progress-top"><span id="progressLabel">CASE 01</span><span id="progressCount">1 / 1</span></div>
+      <div class="progress-track"><i id="progressBar"></i></div>
+
+      <!-- 1번 파일에서 가져온 편지 봉투 애니메이션 -->
+      <div class="scene" id="envelopeScene" aria-label="편지 봉투 애니메이션">
+        <div class="envelope-wrap" id="envelopeWrap" role="button" tabindex="0" aria-label="편지 열기">
+          <div class="letter-mini" id="miniLetter"></div>
+          <div class="env-back"></div>
+          <div class="env-left"></div>
+          <div class="env-right"></div>
+          <div class="env-front"></div>
+          <div class="env-flap"></div>
+        </div>
+        <div class="hint" id="envelopeHint">봉투를 눌러 익명의 고민 편지를 열어보세요</div>
+      </div>
+
+      <article class="case-letter" id="caseLetter">
+        <div id="letterVoteSlot"></div>
+      </article>
+      <div class="case-actions" id="caseActions"></div>
+      <div class="vote-results" id="voteResults" hidden></div>
+      <div class="case-navigation"><button class="next-btn" id="nextCase" disabled>다음 편지 <span>→</span></button><button
+          class="back-btn" id="backHome">편지 목록으로</button></div>
+    </section>
+  </main>
+
+  <dialog id="dlg">
+    <form method="dialog" id="form">
+      <h2>내 고민 올리기</h2>
+      <label for="f-title">제목</label><input id="f-title" maxlength="30" required placeholder="예) 읽씹당한 것 같아ㅠㅠ">
+      <label for="f-body">고민 내용</label><textarea id="f-body" maxlength="200" required
+        placeholder="상황을 편하게 적어줘!"></textarea>
+
+      <p class="warn">🔒 실명·학교·연락처·SNS 계정 같은 개인정보는 적지 마세요. 상대방 이름도 쓰지 않기! 욕설과 비난은 서로에게 상처가 돼요.</p>
+      <div class="btns"><button type="button" class="ghost" id="cancel">취소</button><button class="ok"
+          type="submit">올리기</button></div>
+    </form>
+  </dialog>
+  <div id="toast"></div>
+
+  <script>
+    const SEEDS = [
+      ["집가는 길에 데려다주는 남사친", "썸인 것 같아…? 아닌 것 같아? 좀 애매한가 모르겠네 얘들아 알려줘", "민트초코", 58, 31, "🐰"],
+      ["카톡 답장이 항상 3시간 뒤야", "읽고 나서 꼭 몇 시간 뒤에 답장해. 나한테 관심 없는 거 맞지?", "별사탕", 23, 47, "⭐"],
+      ["전 남친이 갑자기 연락 왔어", "생일이라고 축하한다고 왔는데 답장해도 될까? 아직 마음이 좀 남아 있긴 해", "구름빵", 41, 38, "☁️"],
+      ["같은 반 애가 자꾸 쳐다봐", "수업시간에 눈 마주칠 때마다 먼저 피해. 나 좋아하는 건가?", "젤리곰", 72, 12, "🧸"],
+      ["고백 먼저 해도 될까", "친구 이상 연인 미만인 사이인데 이번 주말에 말해볼까 고민이야", "딸기우유", 65, 20, "🍓"],
+      ["친구랑 같은 사람 좋아해", "베프도 그 애를 좋아한다고 했어. 말해야 할까 숨겨야 할까", "솜사탕", 30, 52, "🍭"],
+      ["SNS 스토리를 매번 봐줘", "내 스토리 올릴 때마다 1등으로 보는 애가 있어. 이거 호감 맞지?", "핑크라떼", 81, 9, "💌"],
+      ["선물 줬는데 반응이 애매해", "직접 만든 간식 줬는데 고맙다고만 하고 끝이야. 부담스러웠나?", "초코칩", 27, 44, "🍪"],
+      ["단둘이 놀자는데 이거 데이트?", "'우리 둘이 영화 볼래?' 라고 했어. 데이트라고 생각해도 돼?", "팝콘", 69, 18, "🎬"],
+      ["연애하면 성적 떨어질까", "좋아하는 사람 생겼는데 시험 기간이라 고민돼. 지금 시작해도 될까", "공부요정", 35, 40, "📚"],
+      ["이모티콘 쓰는 게 달라졌어", "예전엔 ㅋㅋㅋ 많이 쓰더니 요즘은 ㅇㅇ만 써. 마음 식은 거 맞는 듯?", "달빛", 54, 33, "🌙"],
+      ["친구들이 나 놀려서 말 못해", "좋아하는 거 티 나면 놀림받을까봐 무서워. 비밀로 해야 할까?", "비밀일기", 45, 28, "🔒"]];
+    const LABELS = [["썸이야 썸 💗", "그냥 친한 거야"], ["관심 없는 듯ㅠ", "그냥 바쁜 거야"], ["답장해도 돼", "읽씹이 답이야"], ["너 좋아하는 거야", "착각 아닐까?"], ["바로 말해봐!", "조금만 더 기다려"], ["솔직하게 말해", "일단 숨겨"], ["호감 맞아", "그냥 습관이야"], ["부담됐을 수도", "수줍어서 그래"], ["그거 데이트야", "그냥 친구랑 영화"], ["지금 시작해", "시험 끝나고!"], ["마음 식었어", "그냥 피곤한 거야"], ["비밀로 해", "용기 내봐!"]];
+    const $ = s => document.querySelector(s);
+    const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
+    let mine = ls.get("lb-posts", []); let round = 0; let cases = []; let current = 0; let chosen = ls.get("lb-votes", {});
+    let animTimers = [];
+
+    function clearAnimTimers() {
+      animTimers.forEach(t => clearTimeout(t));
+      animTimers = [];
+    }
+
+    function dateStr(off) { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0") }
+    function buildCases() { cases = mine.map(p => ({ ...p, kind: 'user' })); SEEDS.forEach((s, i) => cases.push({ id: 'seed-' + i, title: s[0], body: s[1], date: dateStr(i), kind: 'seed', a: LABELS[i][0], b: LABELS[i][1], vy: s[3] || 0, vn: s[4] || 0 })); }
+
+    function openCurrentEnvelope() {
+      const scene = $('#envelopeScene');
+      const letter = $('#caseLetter');
+      if (!scene || scene.classList.contains('opening')) return;
+      clearAnimTimers();
+      scene.classList.add('opening');
+      animTimers.push(setTimeout(() => scene.classList.add('fade-out'), 1050));
+      animTimers.push(setTimeout(() => {
+        scene.style.display = 'none';
+        letter.classList.remove('waiting');
+        void letter.offsetWidth;
+        letter.classList.add('reveal');
+      }, 1550));
+    }
+
+    function renderCase() {
+      clearAnimTimers();
+      const letter = $('#caseLetter'), actions = $('#caseActions'), scene = $('#envelopeScene'), results = $('#voteResults');
+      // 이전 편지 카드 안에 있던 actions와 results를 안전하게 바깥으로 빼둔 뒤 내용 교체
+      const stage = $('#caseStage');
+      stage.appendChild(actions);
+      stage.appendChild(results);
+
+      if (current >= cases.length) {
+        scene.style.display = 'none';
+        letter.classList.remove('waiting');
+        letter.classList.add('reveal');
+        letter.innerHTML = '<div class="case-finished"><div style="font-size:48px">💌</div><h2>모든 편지를 읽었어요!</h2><p>각자의 마음을 존중하며 고민을 함께 나눠줘서 고마워요.<br>새로운 편지가 도착하면 다시 찾아와 주세요.</p></div>';
+        actions.innerHTML = '';
+        results.hidden = true;
+        $('#progressLabel').textContent = 'ALL CLEAR';
+        $('#progressCount').textContent = cases.length + ' / ' + cases.length;
+        $('#progressBar').style.width = '100%';
+        $('#nextCase').disabled = true;
+        $('#nextCase').textContent = '완료';
+        return;
+      }
+      const p = cases[current];
+      $('#progressLabel').textContent = 'CASE ' + String(current + 1).padStart(2, '0');
+      $('#progressCount').textContent = (current + 1) + ' / ' + cases.length;
+      $('#progressBar').style.width = ((current + 1) / cases.length * 100) + '%';
+
+      letter.innerHTML = `<span class="case-tag">${p.kind === 'user' ? '새로 도착한 편지' : '익명의 고민 편지'}</span><h2>${esc(p.title)}</h2><div class="case-message">${esc(p.body)}</div><div class="case-sender">${p.kind === 'user' ? '익명의 의뢰인' : '익명의 친구'} · ${p.date}</div>`;
+      letter.classList.remove('reveal');
+      letter.classList.add('waiting');
+
+      const mini = $('#miniLetter');
+      mini.innerHTML = `<div class="tiny">${p.kind === 'user' ? '새로 도착한 편지' : '익명의 고민 편지'}</div><h3>${esc(p.title)}</h3><p>${esc(p.body)}</p><div class="vs">${esc(p.a || '맞는 썸!')} VS ${esc(p.b || '아닌 듯')}</div>`;
+
+      scene.style.display = 'grid';
+      scene.classList.remove('opening', 'fade-out');
+      void scene.offsetWidth;
+
+      // 봉투가 열리며 편지가 나오는 1번 파일 애니메이션 실행
+      animTimers.push(setTimeout(openCurrentEnvelope, 180));
+
+      actions.innerHTML = `<button type="button" class="case-choice ${chosen[p.id] === 'y' ? 'selected' : ''}" data-choice="y">${esc(p.a || '이해돼!')}<br><small>이 의견에 공감해요</small></button><button type="button" class="case-choice ${chosen[p.id] === 'n' ? 'selected' : ''}" data-choice="n">${esc(p.b || '다시 생각해봐')}<br><small>다른 관점도 생각해봐요</small></button>`;
+      actions.classList.remove('reveal');
+      void actions.offsetWidth;
+      actions.classList.add('reveal');
+
+      letter.appendChild(actions);
+      letter.appendChild(results);
+
+      actions.querySelectorAll('button').forEach(b => b.onclick = () => {
+        chosen[p.id] = b.dataset.choice;
+        ls.set('lb-votes', chosen);
+        actions.querySelectorAll('button').forEach(x => x.classList.toggle('selected', x === b));
+        updateVoteResults(p);
+        $('#nextCase').disabled = false;
+        toast('투표가 반영됐어요!');
+      });
+
+      // 투표했을 때만 밸런스 비율 표시
+      if (chosen[p.id]) {
+        updateVoteResults(p);
+      } else {
+        results.hidden = true;
+        results.innerHTML = '';
+      }
+
+      $('#nextCase').disabled = !chosen[p.id];
+      $('#nextCase').innerHTML = current === cases.length - 1 ? '마무리하기 <span>→</span>' : '다음 편지 <span>→</span>';
+    }
+
+    function updateVoteResults(p) {
+      const box = $('#voteResults');
+      if (!box) return;
+      if (!chosen[p.id]) {
+        box.hidden = true;
+        box.innerHTML = '';
+        return;
+      }
+      let y = (p.vy || 0), n = (p.vn || 0);
+      if (chosen[p.id] === 'y') y++;
+      if (chosen[p.id] === 'n') n++;
+      const total = y + n, yp = total ? Math.round(y / total * 100) : 0, np = total ? 100 - yp : 0;
+      box.hidden = false;
+      box.innerHTML = `<h3>🗳️ 밸런스 게임 다수결</h3><div class="vote-row"><div class="vote-label"><span>${esc(p.a || '첫 번째 의견')}</span><strong>${y}표 · ${yp}%</strong></div><div class="vote-track"><div class="vote-fill" style="width:${yp}%"></div></div></div><div class="vote-row"><div class="vote-label"><span>${esc(p.b || '두 번째 의견')}</span><strong>${n}표 · ${np}%</strong></div><div class="vote-track"><div class="vote-fill" style="width:${np}%"></div></div></div><div class="vote-foot">${total ? `총 ${total}표 · ${y === n ? '현재 동률' : y > n ? '첫 번째 의견이 다수' : '두 번째 의견이 다수'}` : '아직 투표가 없어요. 의견을 선택해 주세요.'} · 이 화면의 투표는 현재 브라우저에 저장돼요.</div>`;
+    }
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
+    function toast(m) { const t = $('#toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(window._tt); window._tt = setTimeout(() => t.style.opacity = 0, 1800) }
+
+    buildCases(); $('#caseCount').textContent = '편지 ' + cases.length + '개 도착';
+    $('#envelopeWrap').onclick = openCurrentEnvelope;
+    $('#envelopeWrap').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCurrentEnvelope(); } };
+    $('#startCases').onclick = () => { $('#caseIntro').hidden = true; $('#caseStage').hidden = false; current = 0; renderCase(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    $('#nextCase').onclick = () => { if (!chosen[cases[current]?.id]) return; current++; renderCase(); };
+    $('#backHome').onclick = () => { clearAnimTimers(); $('#caseStage').hidden = true; $('#caseIntro').hidden = false; };
+    const dlg = $("#dlg");
+    $("#openWrite").onclick = () => dlg.showModal();
+    $("#cancel").onclick = () => dlg.close();
+    $('#form').addEventListener("submit", () => {
+      const p = { id: "u" + Date.now(), title: $('#f-title').value.trim(), body: $('#f-body').value.trim(), date: dateStr(0), kind: 'user' };
+      if (!p.title || !p.body) return;
+      mine.unshift(p); ls.set("lb-posts", mine.slice(0, 30)); buildCases(); $('#caseCount').textContent = '편지 ' + cases.length + '개 도착';
+      $('#form').reset(); toast("새 고민 편지가 도착했어요! ✨");
+    });
+
+    // 배경: 떨어지는 블러 원 + 하트
+    function heart2(sz) { return `<svg width="${sz}" height="${Math.round(sz * 242 / 244)}" viewBox="0 0 244 242"><use href="#hrt"/></svg>` }
+    function heart(sz) { return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><path d="M50 90C20 66 6 48 6 32A22 22 0 0 1 50 24a22 22 0 0 1 44 8c0 16-14 34-44 58z" fill="url(#hg)"/><ellipse cx="30" cy="30" rx="9" ry="5" fill="#fff" opacity=".5" transform="rotate(-30 30 30)"/><path d="M68 34l3.5 7.5 8 1-6 5.5 1.7 8-7.2-4-7.2 4 1.7-8-6-5.5 8-1z" fill="#ffeb00" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>` }
+    (function () {
+      const bg = $("#bg"), mob = innerWidth < 768, nB = mob ? 0 : 1, nH = mob ? 1 : 2; let h = "";
+      const R = (a, b) => a + Math.random() * (b - a);
+      const C = [["#f472b6", "#f9a8d4"], ["#7dd3fc", "#bae6fd"], ["#f9a8d4", "#bae6fd"], ["#38bdf8", "#e0f2fe"]];
+      for (let i = 0; i < nB; i++) {
+        const c = C[i % 4], s = Math.round(R(300, 600)), d = R(24, 40);
+        h += `<div class="bg-item" style="left:${R(-5, 95).toFixed(1)}vw;width:${s}px;height:${s}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${R(0, d).toFixed(1)}s"><div class="blob-in" style="background:radial-gradient(circle at ${R(20, 50).toFixed(0)}% ${R(20, 50).toFixed(0)}%,${c[0]},${c[1]} 55%,transparent 70%);animation-duration:${R(7, 13).toFixed(1)}s"></div></div>`
+      }
+      for (let i = 0; i < nH; i++) {
+        const s = Math.round(R(40, 170)), rot = R(-45, 45).toFixed(0), d = R(20, 40), sym = i % 3 === 1 ? "hrt2" : "hrt", bl = s < 75 ? "filter:blur(1.5px);" : "";
+        h += `<div class="bg-item" style="left:${R(0, 95).toFixed(1)}vw;${bl}animation-duration:${d.toFixed(1)}s;animation-delay:-${R(0, d).toFixed(1)}s"><div class="sway" style="animation-duration:${R(3, 7).toFixed(1)}s"><svg width="${s}" height="${Math.round(s * 242 / 244)}" viewBox="0 0 244 242" style="transform:rotate(${rot}deg)"><use href="#${sym}"/></svg></div></div>`
+      }
+      bg.innerHTML = h;
+      if (matchMedia("(prefers-reduced-motion:reduce)").matches) document.querySelectorAll("animateTransform").forEach(a => a.remove());
+    })();
+
+  </script>
+</body>
+
+</html>
