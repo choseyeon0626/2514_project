@@ -14,18 +14,19 @@
   <link rel="stylesheet" href="https://peartype.kr/embed/grace.css">
   <link rel="stylesheet" href="style.css">
   <script defer src="supabase-config.js"></script>
-  <script defer src="seed-data.js"></script>
   <script defer src="app.js"></script>
 </head>
 
 <body>
   <main id="mainPage">
     <section class="shrink-hero" id="shrinkHero" aria-labelledby="heroTitle">
+      <div class="hero-stickers" aria-hidden="true">
+        <img class="hero-sticker hero-sticker-player" src="assets/sticker-player.png" alt="">
+      </div>
       <div class="hero-inner">
         <img class="hero-logo" src="assets/logo.svg" alt="연애 밸런스 게임 로고">
         <h1 id="heroTitle">나의 연애고민을<br>해결할 나의 창구</h1>
-        <p>익명의 연애 고민을 편지로 읽고, 두 가지 선택지 중 하나를 골라주세요.<br>여러분의 투표가 누군가의 고민에 다정한 답이 됩니다.</p>
-        <p class="scroll-hint" aria-hidden="true"><span>↓</span> 아래로 스크롤해 도착한 편지를 만나보세요</p>
+        <p class="scroll-hint" aria-hidden="true"><span>↓</span></p>
         <button class="text-button" id="heroCreate" type="button">나도 고민 보내기</button>
       </div>
     </section>
@@ -40,39 +41,23 @@
       <div class="section-heading">
         <div>
           <h2 id="boardTitle">도착한 고민 편지</h2>
-          <aside class="board-deadline" aria-label="한국 시간 기준 하루 마감 타이머">
-            <div class="deadline-copy">
-              <strong>오늘 마감까지</strong>
-            </div>
-            <output class="deadline-clock" id="boardCountdown" aria-live="off">불러오는 중…</output>
-          </aside>
         </div>
         <div class="board-actions">
           <span class="case-count" id="caseCount" aria-live="polite">편지를 불러오는 중…</span>
+          <button class="archive-link" id="openArchive" type="button">지난 결과 <span id="archiveCount">0</span> →</button>
           <button class="primary-button" id="boardCreate" type="button">고민 보내기</button>
         </div>
       </div>
       <p class="board-status" id="boardStatus" role="status"></p>
       <div class="letter-grid" id="letterGrid" aria-live="polite"></div>
-      <section class="result-archive" id="resultArchive" aria-labelledby="resultArchiveTitle" hidden>
-        <div class="archive-heading">
-          <div>
-            <p class="eyebrow">DAILY ARCHIVE</p>
-            <h3 id="resultArchiveTitle">지난 편지와 투표 결과</h3>
-          </div>
-          <span>마감된 편지와 투표 결과를 모아두었어요.</span>
-        </div>
-        <div class="result-list" id="resultList"></div>
-      </section>
     </section>
 
     <section class="create-letter section-shell" id="createLetter" aria-labelledby="createTitle">
       <div class="section-heading">
         <button class="back-button" id="backToBoard" type="button" aria-label="편지 목록으로 돌아가기">← 목록으로</button>
         <div>
-          <p class="eyebrow">WRITE A LETTER</p>
           <h2 id="createTitle">나의 연애 고민 보내기</h2>
-          <p class="section-description">개인정보 없이 상황과 선택지를 적어주세요. 고민은 익명으로 게시됩니다.</p>
+          <p class="section-description">개인정보 없이 고민을 적고, 투표형 또는 주관식 형식을 골라주세요.</p>
         </div>
       </div>
       <form id="createForm" novalidate>
@@ -90,16 +75,21 @@
           <small class="char-count" id="descriptionCount">0 / 200</small>
           <small class="field-error" id="descriptionError"></small>
         </div>
-        <div class="option-fields">
+        <fieldset class="case-type-field">
+          <legend>고민 형식</legend>
+          <label><input type="radio" name="case_type" value="balance" checked><span>밸런스 고민</span></label>
+          <label><input type="radio" name="case_type" value="subjective"><span>주관식 고민</span></label>
+        </fieldset>
+        <div class="option-fields" id="optionFields">
           <div class="form-field">
             <label for="newOptionA">선택지 A</label>
-            <input id="newOptionA" name="option_a" maxlength="60" required placeholder="예: 마음이 있으면 먼저 연락하기">
+            <input id="newOptionA" name="option_a" maxlength="60" placeholder="예: 마음이 있으면 먼저 연락하기">
             <small class="char-count" id="optionACount">0 / 60</small>
             <small class="field-error" id="optionAError"></small>
           </div>
           <div class="form-field">
             <label for="newOptionB">선택지 B</label>
-            <input id="newOptionB" name="option_b" maxlength="60" required placeholder="예: 상대가 연락할 때까지 기다리기">
+            <input id="newOptionB" name="option_b" maxlength="60" placeholder="예: 상대가 연락할 때까지 기다리기">
             <small class="char-count" id="optionBCount">0 / 60</small>
             <small class="field-error" id="optionBError"></small>
           </div>
@@ -108,6 +98,16 @@
         <button class="primary-button submit-button" id="submitLetter" type="submit">익명으로 고민 보내기</button>
         <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
       </form>
+    </section>
+
+    <section class="archive-page section-shell" id="archivePage" aria-labelledby="archiveTitle">
+      <img class="archive-sticker" src="assets/sticker-scale.png" alt="" aria-hidden="true">
+      <div class="archive-page-heading">
+        <button class="back-button" id="backToBoardFromArchive" type="button" aria-label="편지 목록으로 돌아가기">← 편지 목록</button>
+        <h2 id="archiveTitle">마감된 고민과 답변</h2>
+        <p class="section-description">투표 결과와 익명으로 나눈 생각을 모아두었어요.</p>
+      </div>
+      <div class="result-list" id="resultList" aria-live="polite"></div>
     </section>
   </main>
 
@@ -125,12 +125,18 @@
         <section class="balance-game" id="balanceGame" aria-labelledby="balanceTitle">
           <h3 id="balanceTitle">너의 선택은?</h3>
           <div class="balance-scale" id="balanceScale" role="img" aria-label="두 선택지의 투표 수를 보여주는 양팔 저울">
+            <img class="scale-stand" src="assets/scale-stand.png" alt="">
             <div class="scale-beam" id="scaleBeam">
-              <div class="scale-pan scale-pan-a"><span id="countA">0</span><small>A</small></div>
-              <div class="scale-pan scale-pan-b"><span id="countB">0</span><small>B</small></div>
+              <img class="scale-arm" src="assets/scale-arm.png" alt="">
+              <div class="scale-pan scale-pan-a">
+                <img src="assets/scale-pan.png" alt="">
+                <span class="scale-pan-label"><strong id="countA">0</strong><small>A</small></span>
+              </div>
+              <div class="scale-pan scale-pan-b">
+                <img src="assets/scale-pan.png" alt="">
+                <span class="scale-pan-label"><strong id="countB">0</strong><small>B</small></span>
+              </div>
             </div>
-            <div class="scale-pivot"></div>
-            <div class="scale-base"></div>
           </div>
           <div class="vote-options">
             <button class="vote-option" id="voteA" type="button" data-choice="a">
@@ -141,6 +147,25 @@
             </button>
           </div>
           <p class="vote-summary" id="voteSummary" aria-live="polite"></p>
+        </section>
+        <section class="reply-section" id="replySection" aria-labelledby="replyTitle">
+          <div class="reply-heading">
+            <div>
+              <h3 id="replyTitle">주관식으로 답변하기</h3>
+              <p>생각이나 조언을 익명으로 나눠주세요.</p>
+            </div>
+            <span class="reply-count" id="replyCount">답변 0개</span>
+          </div>
+          <form class="reply-form" id="replyForm" novalidate>
+            <label class="sr-only" for="replyInput">주관식 답변</label>
+            <textarea id="replyInput" maxlength="500" rows="3" placeholder="이 고민을 읽고 든 생각을 적어주세요."></textarea>
+            <div class="reply-form-footer">
+              <small id="replyCharCount">0 / 500</small>
+              <button class="text-submit" id="replySubmit" type="submit">답변 남기기 →</button>
+            </div>
+            <p class="reply-status" id="replyStatus" role="status" aria-live="polite"></p>
+          </form>
+          <div class="reply-list" id="replyList" aria-live="polite"></div>
         </section>
       </article>
     </div>
