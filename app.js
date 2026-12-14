@@ -2,11 +2,16 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const storage = {
   get(key, fallback) {
-    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
-    catch { return fallback; }
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
   },
   set(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
   },
 };
 function clearDemoEntries() {
@@ -21,7 +26,9 @@ function clearDemoEntries() {
     }
     if (changed) storage.set(key, votes);
   }
-  try { localStorage.removeItem("lb-demo-created-at"); } catch {}
+  try {
+    localStorage.removeItem("lb-demo-created-at");
+  } catch {}
 }
 clearDemoEntries();
 const appConfig = window.APP_CONFIG ?? {};
@@ -30,12 +37,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function postExpiry(post) {
   const createdAt = Date.parse(post.created_at);
   const savedExpiry = Date.parse(post.expires_at);
-  return Number.isFinite(createdAt) ? createdAt + DAY_MS : Number.isFinite(savedExpiry) ? savedExpiry : Infinity;
+  return Number.isFinite(createdAt)
+    ? createdAt + DAY_MS
+    : Number.isFinite(savedExpiry)
+      ? savedExpiry
+      : Infinity;
 }
 let supabase = null;
 async function connectSupabaseIfConfigured() {
-  const ready = appConfig.dataMode === "supabase" && config?.url && config?.publishableKey &&
-    !config.url.includes("YOUR_PROJECT") && !config.publishableKey.includes("YOUR_");
+  const ready =
+    appConfig.dataMode === "supabase" &&
+    config?.url &&
+    config?.publishableKey &&
+    !config.url.includes("YOUR_PROJECT") &&
+    !config.publishableKey.includes("YOUR_");
   if (!ready) return;
 
   if (!window.supabase?.createClient) {
@@ -43,7 +58,8 @@ async function connectSupabaseIfConfigured() {
       const script = document.createElement("script");
       script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
       script.onload = resolve;
-      script.onerror = () => reject(new Error("Supabase 라이브러리를 불러오지 못했어요."));
+      script.onerror = () =>
+        reject(new Error("Supabase 라이브러리를 불러오지 못했어요."));
       document.head.append(script);
     });
   }
@@ -54,9 +70,9 @@ const voterId = (() => {
   if (!id) {
     id = crypto.randomUUID
       ? crypto.randomUUID()
-      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
-          const r = Math.random() * 16 | 0;
-          return (c === "x" ? r : (r & 3 | 8)).toString(16);
+      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          return (c === "x" ? r : (r & 3) | 8).toString(16);
         });
     storage.set("lb-voter-id", id);
   }
@@ -67,8 +83,21 @@ const voterId = (() => {
 const state = {
   cases: [],
   results: [],
-  deadline: { interval: 0, refreshing: false, serverOffsetMs: 0, syncInterval: 0 },
-  modal: { caseId: null, step: "closed", timer: 0, refreshTimer: 0, submittingVote: false, submittingReply: false, replies: [] },
+  deadline: {
+    interval: 0,
+    refreshing: false,
+    serverOffsetMs: 0,
+    syncInterval: 0,
+  },
+  modal: {
+    caseId: null,
+    step: "closed",
+    timer: 0,
+    refreshTimer: 0,
+    submittingVote: false,
+    submittingReply: false,
+    replies: [],
+  },
   form: { submitting: false, values: {} },
   userVotes: storage.get(supabase ? "lb-cloud-votes" : "lb-votes", {}),
 };
@@ -78,10 +107,15 @@ class CaseRepository {
     if (!supabase) return {};
     const { data, error } = await supabase.rpc("get_balance_vote_totals");
     if (error) throw error;
-    return Object.fromEntries((data || []).map(row => [row.case_id, {
-      a: Number(row.a_votes) || 0,
-      b: Number(row.b_votes) || 0,
-    }]));
+    return Object.fromEntries(
+      (data || []).map((row) => [
+        row.case_id,
+        {
+          a: Number(row.a_votes) || 0,
+          b: Number(row.b_votes) || 0,
+        },
+      ]),
+    );
   }
 
   async replyCounts(caseIds) {
@@ -89,11 +123,15 @@ class CaseRepository {
     if (!supabase) {
       const replies = storage.get("lb-replies", []);
       return (Array.isArray(replies) ? replies : []).reduce((counts, reply) => {
-        if (caseIds.includes(reply.case_id)) counts[reply.case_id] = (counts[reply.case_id] || 0) + 1;
+        if (caseIds.includes(reply.case_id))
+          counts[reply.case_id] = (counts[reply.case_id] || 0) + 1;
         return counts;
       }, {});
     }
-    const { data, error } = await supabase.from("balance_replies").select("case_id").in("case_id", caseIds);
+    const { data, error } = await supabase
+      .from("balance_replies")
+      .select("case_id")
+      .in("case_id", caseIds);
     if (error) throw error;
     return (data || []).reduce((counts, reply) => {
       counts[reply.case_id] = (counts[reply.case_id] || 0) + 1;
@@ -105,10 +143,11 @@ class CaseRepository {
     if (!supabase) {
       const replies = storage.get("lb-replies", []);
       return (Array.isArray(replies) ? replies : [])
-        .filter(reply => reply.case_id === caseId)
+        .filter((reply) => reply.case_id === caseId)
         .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
     }
-    const { data, error } = await supabase.from("balance_replies")
+    const { data, error } = await supabase
+      .from("balance_replies")
       .select("id,case_id,body,created_at")
       .eq("case_id", caseId)
       .order("created_at", { ascending: true });
@@ -125,10 +164,14 @@ class CaseRepository {
         created_at: new Date().toISOString(),
       };
       const replies = storage.get("lb-replies", []);
-      storage.set("lb-replies", [...(Array.isArray(replies) ? replies : []), reply]);
+      storage.set("lb-replies", [
+        ...(Array.isArray(replies) ? replies : []),
+        reply,
+      ]);
       return reply;
     }
-    const { data, error } = await supabase.from("balance_replies")
+    const { data, error } = await supabase
+      .from("balance_replies")
       .insert({ case_id: caseId, body })
       .select("id,case_id,body,created_at")
       .single();
@@ -141,26 +184,34 @@ class CaseRepository {
     if (!supabase) {
       const posts = storage.get("lb-posts", []);
       return [
-        ...(Array.isArray(posts) ? posts : []).filter(post => postExpiry(post) > now).map(post => ({
-          id: post.id,
-          title: post.title,
-          description: post.body ?? post.description,
-          caseType: post.case_type ?? "balance",
-          optionA: post.a ?? post.optionA,
-          optionB: post.b ?? post.optionB,
-          createdAt: post.created_at ?? new Date().toISOString(),
-          expiresAt: Number.isFinite(postExpiry(post)) ? new Date(postExpiry(post)).toISOString() : null,
-          votes: {
-            a: state.userVotes[post.id] === "a" ? 1 : 0,
-            b: state.userVotes[post.id] === "b" ? 1 : 0,
-          },
-          source: "local",
-        })),
+        ...(Array.isArray(posts) ? posts : [])
+          .filter((post) => postExpiry(post) > now)
+          .map((post) => ({
+            id: post.id,
+            title: post.title,
+            description: post.body ?? post.description,
+            caseType: post.case_type ?? "balance",
+            optionA: post.a ?? post.optionA,
+            optionB: post.b ?? post.optionB,
+            createdAt: post.created_at ?? new Date().toISOString(),
+            expiresAt: Number.isFinite(postExpiry(post))
+              ? new Date(postExpiry(post)).toISOString()
+              : null,
+            votes: {
+              a: state.userVotes[post.id] === "a" ? 1 : 0,
+              b: state.userVotes[post.id] === "b" ? 1 : 0,
+            },
+            source: "local",
+          })),
       ];
     }
 
-    const [{ data: rows, error: casesError }, { data: totals, error: votesError }] = await Promise.all([
-      supabase.from("balance_cases")
+    const [
+      { data: rows, error: casesError },
+      { data: totals, error: votesError },
+    ] = await Promise.all([
+      supabase
+        .from("balance_cases")
         .select("id,title,body,case_type,choice_a,choice_b,created_at")
         .order("created_at", { ascending: false })
         .limit(100),
@@ -168,8 +219,10 @@ class CaseRepository {
     ]);
     if (casesError) throw casesError;
     if (votesError) throw votesError;
-    const totalsById = Object.fromEntries((totals || []).map(row => [row.case_id, row]));
-    const sharedCases = (rows || []).map(row => ({
+    const totalsById = Object.fromEntries(
+      (totals || []).map((row) => [row.case_id, row]),
+    );
+    const sharedCases = (rows || []).map((row) => ({
       id: row.id,
       title: row.title,
       description: row.body,
@@ -184,23 +237,28 @@ class CaseRepository {
       },
       source: "remote",
     }));
-    return sharedCases.filter(item => Date.parse(item.expiresAt) > now);
+    return sharedCases.filter((item) => Date.parse(item.expiresAt) > now);
   }
 
   async listOwnResults() {
     const now = Date.now() + state.deadline.serverOffsetMs;
     if (supabase) {
       const [{ data: rows, error }, totals] = await Promise.all([
-        supabase.from("balance_cases")
+        supabase
+          .from("balance_cases")
           .select("id,title,body,case_type,choice_a,choice_b,created_at")
           .order("created_at", { ascending: false })
           .limit(1000),
         this.voteTotals(),
       ]);
       if (error) throw error;
-      const expiredRows = (rows || []).filter(row => Date.parse(row.created_at) + DAY_MS <= now);
-      const replyCounts = await this.replyCounts(expiredRows.map(row => row.id));
-      return expiredRows.map(row => ({
+      const expiredRows = (rows || []).filter(
+        (row) => Date.parse(row.created_at) + DAY_MS <= now,
+      );
+      const replyCounts = await this.replyCounts(
+        expiredRows.map((row) => row.id),
+      );
+      return expiredRows.map((row) => ({
         id: row.id,
         title: row.title,
         caseType: row.case_type ?? "balance",
@@ -214,8 +272,8 @@ class CaseRepository {
     const posts = storage.get("lb-posts", []);
     const archivedReplies = storage.get("lb-replies", []);
     const archivedPosts = (Array.isArray(posts) ? posts : [])
-      .filter(post => post.owner_id === voterId && postExpiry(post) <= now)
-      .map(post => ({
+      .filter((post) => post.owner_id === voterId && postExpiry(post) <= now)
+      .map((post) => ({
         id: post.id,
         title: post.title,
         caseType: post.case_type ?? "balance",
@@ -225,7 +283,8 @@ class CaseRepository {
           a: state.userVotes[post.id] === "a" ? 1 : 0,
           b: state.userVotes[post.id] === "b" ? 1 : 0,
         },
-        replyCount: archivedReplies.filter(reply => reply.case_id === post.id).length,
+        replyCount: archivedReplies.filter((reply) => reply.case_id === post.id)
+          .length,
         expiredAt: new Date(postExpiry(post)).toISOString(),
       }));
     return archivedPosts;
@@ -247,15 +306,29 @@ class CaseRepository {
       };
       const posts = storage.get("lb-posts", []);
       storage.set("lb-posts", [post, ...(Array.isArray(posts) ? posts : [])]);
-      return { ...post, description: post.body, caseType: post.case_type, optionA: post.a, optionB: post.b, createdAt: post.created_at, expiresAt: post.expires_at, votes: { a: 0, b: 0 }, source: "local" };
+      return {
+        ...post,
+        description: post.body,
+        caseType: post.case_type,
+        optionA: post.a,
+        optionB: post.b,
+        createdAt: post.created_at,
+        expiresAt: post.expires_at,
+        votes: { a: 0, b: 0 },
+        source: "local",
+      };
     }
-    const { data, error } = await supabase.from("balance_cases").insert({
-      title: values.title,
-      body: values.description,
-      case_type: values.caseType,
-      choice_a: values.caseType === "balance" ? values.optionA : null,
-      choice_b: values.caseType === "balance" ? values.optionB : null,
-    }).select("id,title,body,case_type,choice_a,choice_b,created_at").single();
+    const { data, error } = await supabase
+      .from("balance_cases")
+      .insert({
+        title: values.title,
+        body: values.description,
+        case_type: values.caseType,
+        choice_a: values.caseType === "balance" ? values.optionA : null,
+        choice_b: values.caseType === "balance" ? values.optionB : null,
+      })
+      .select("id,title,body,case_type,choice_a,choice_b,created_at")
+      .single();
     if (error) throw error;
     return {
       id: data.id,
@@ -285,26 +358,42 @@ class CaseRepository {
 const repository = new CaseRepository();
 
 function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[char]);
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[char],
+  );
 }
 function showToast(message) {
   const toast = $("#toast");
   toast.textContent = message;
   toast.classList.add("is-visible");
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => toast.classList.remove("is-visible"), 2400);
+  showToast.timer = setTimeout(
+    () => toast.classList.remove("is-visible"),
+    2400,
+  );
 }
-function getCase(id) { return state.cases.find(item => item.id === id); }
+function getCase(id) {
+  return state.cases.find((item) => item.id === id);
+}
 
 function updateBoard() {
   const grid = $("#letterGrid");
   $("#caseCount").textContent = `편지 ${state.cases.length}개`;
   if (!state.cases.length) {
-    grid.innerHTML = '<p class="empty-state">아직 도착한 편지가 없어요. 첫 고민을 보내주세요.</p>';
+    grid.innerHTML =
+      '<p class="empty-state">아직 도착한 편지가 없어요. 첫 고민을 보내주세요.</p>';
   } else {
-    grid.innerHTML = state.cases.map(item => `
+    grid.innerHTML = state.cases
+      .map(
+        (item) => `
       <button class="letter-card" type="button" data-case-id="${escapeHtml(item.id)}" aria-label="${item.caseType === "subjective" ? "주관식 고민" : "밸런스 고민"} 편지 열기: ${escapeHtml(item.title)}">
         <span class="speech-bubble">${escapeHtml(item.title)}</span>
         <span class="card-envelope" aria-hidden="true">
@@ -313,14 +402,16 @@ function updateBoard() {
         </span>
         <span class="letter-card-caption">${item.caseType === "subjective" ? "주관식 고민" : `밸런스 게임 · ${item.votes.a + item.votes.b}표`}</span>
         <span class="letter-card-timer" data-expiry="${escapeHtml(item.expiresAt ?? "")}" aria-live="off">24h</span>
-      </button>`).join("");
+      </button>`,
+      )
+      .join("");
     const cards = Array.from(grid.querySelectorAll(".letter-card"));
     for (let i = 0; i < cards.length; i += 4) {
       const row = document.createElement("div");
       row.className = "letter-row";
       if (i + 4 < cards.length) row.classList.add("has-tape");
       grid.insertBefore(row, cards[i]);
-      cards.slice(i, i + 4).forEach(card => row.append(card));
+      cards.slice(i, i + 4).forEach((card) => row.append(card));
     }
   }
   renderResultArchive();
@@ -331,32 +422,41 @@ function renderResultArchive() {
   const resultList = $("#resultList");
   $("#archiveCount").textContent = state.results.length;
   if (!state.results.length) {
-    resultList.innerHTML = '<p class="empty-state archive-empty">아직 마감된 고민이 없어요. 등록 후 24시간이 지난 고민과 답변이 이곳에 모여요.</p>';
+    resultList.innerHTML =
+      '<p class="empty-state archive-empty">아직 마감된 고민이 없어요. 등록 후 24시간이 지난 고민과 답변이 이곳에 모여요.</p>';
     return;
   }
-  resultList.innerHTML = state.results.map(result => {
-    const total = result.votes.a + result.votes.b;
-    const percentA = total ? Math.round(result.votes.a / total * 100) : 0;
-    const percentB = total ? 100 - percentA : 0;
-    const closedDate = result.expiredAt
-      ? new Date(result.expiredAt).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric" })
-      : "지난 편지";
-    const details = result.caseType === "subjective"
-      ? `<p class="archive-type">주관식 고민 · 답변 ${result.replyCount || 0}개</p>`
-      : `<div class="result-options">
+  resultList.innerHTML = state.results
+    .map((result) => {
+      const total = result.votes.a + result.votes.b;
+      const percentA = total ? Math.round((result.votes.a / total) * 100) : 0;
+      const percentB = total ? 100 - percentA : 0;
+      const closedDate = result.expiredAt
+        ? new Date(result.expiredAt).toLocaleDateString("ko-KR", {
+            timeZone: "Asia/Seoul",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          })
+        : "지난 편지";
+      const details =
+        result.caseType === "subjective"
+          ? `<p class="archive-type">주관식 고민 · 답변 ${result.replyCount || 0}개</p>`
+          : `<div class="result-options">
           <p><span>A</span> ${escapeHtml(result.optionA)} <strong>${result.votes.a}표 · ${percentA}%</strong></p>
           <p><span>B</span> ${escapeHtml(result.optionB)} <strong>${result.votes.b}표 · ${percentB}%</strong></p>
         </div>`;
-    return `<article class="result-card">
+      return `<article class="result-card">
       <h4>${escapeHtml(result.title)}</h4>
       ${details}
       <small>${closedDate} 마감 · ${result.caseType === "subjective" ? `주관식 답변 ${result.replyCount || 0}개` : total ? `총 ${total}표로 마감했어요.` : "투표 없이 마감했어요."}</small>
     </article>`;
-  }).join("");
+    })
+    .join("");
 }
 
 function renderCaseTimers(now = Date.now() + state.deadline.serverOffsetMs) {
-  $$(".letter-card-timer").forEach(timer => {
+  $$(".letter-card-timer").forEach((timer) => {
     const expiresAt = Date.parse(timer.dataset.expiry);
     const remaining = expiresAt - now;
     if (!Number.isFinite(expiresAt) || remaining <= 0) {
@@ -366,7 +466,13 @@ function renderCaseTimers(now = Date.now() + state.deadline.serverOffsetMs) {
     const hours = Math.floor(remaining / 3600000);
     const minutes = Math.floor((remaining % 3600000) / 60000);
     const seconds = Math.floor((remaining % 60000) / 1000);
-    timer.textContent = "마감까지 " + String(hours).padStart(2, "0") + " : " + String(minutes).padStart(2, "0") + " : " + String(seconds).padStart(2, "0");
+    timer.textContent =
+      "마감까지 " +
+      String(hours).padStart(2, "0") +
+      " : " +
+      String(minutes).padStart(2, "0") +
+      " : " +
+      String(seconds).padStart(2, "0");
   });
 }
 
@@ -375,14 +481,19 @@ async function syncSeoulTime() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
   try {
-    const response = await fetch("https://worldtime.timezone.io/api/timezone/Asia/Seoul", {
-      cache: "no-store", signal: controller.signal,
-    });
+    const response = await fetch(
+      "https://worldtime.timezone.io/api/timezone/Asia/Seoul",
+      {
+        cache: "no-store",
+        signal: controller.signal,
+      },
+    );
     if (!response.ok) throw new Error(`Time API returned ${response.status}`);
     const data = await response.json();
     const receivedAt = Date.now();
     const serverTime = Number(data.unixtime) * 1000;
-    if (!Number.isFinite(serverTime)) throw new Error("Time API returned invalid time data");
+    if (!Number.isFinite(serverTime))
+      throw new Error("Time API returned invalid time data");
     state.deadline.serverOffsetMs = serverTime - (startedAt + receivedAt) / 2;
     renderCaseTimers();
   } catch (error) {
@@ -396,10 +507,18 @@ async function refreshAfterDeadline() {
   if (state.deadline.refreshing) return;
   state.deadline.refreshing = true;
   try {
-    const [cases, results] = await Promise.all([repository.list(), repository.listOwnResults()]);
+    const [cases, results] = await Promise.all([
+      repository.list(),
+      repository.listOwnResults(),
+    ]);
     state.cases = cases;
     state.results = results;
-    if (state.modal.caseId && !getCase(state.modal.caseId) && $("#letterModal").open) $("#letterModal").close();
+    if (
+      state.modal.caseId &&
+      !getCase(state.modal.caseId) &&
+      $("#letterModal").open
+    )
+      $("#letterModal").close();
     updateBoard();
     showToast("24시간이 지나 고민 편지가 마감됐어요.");
   } finally {
@@ -411,14 +530,18 @@ function startExpiryTimers() {
   clearInterval(state.deadline.interval);
   clearInterval(state.deadline.syncInterval);
   syncSeoulTime();
-  state.deadline.syncInterval = window.setInterval(syncSeoulTime, 15 * 60 * 1000);
+  state.deadline.syncInterval = window.setInterval(
+    syncSeoulTime,
+    15 * 60 * 1000,
+  );
   state.deadline.interval = window.setInterval(() => {
     const nearest = state.cases
-      .filter(item => item.expiresAt)
-      .map(item => Date.parse(item.expiresAt))
+      .filter((item) => item.expiresAt)
+      .map((item) => Date.parse(item.expiresAt))
       .filter(Number.isFinite)
       .sort((a, b) => a - b)[0];
-    if (nearest && nearest <= Date.now() + state.deadline.serverOffsetMs) refreshAfterDeadline();
+    if (nearest && nearest <= Date.now() + state.deadline.serverOffsetMs)
+      refreshAfterDeadline();
     renderCaseTimers();
   }, 1000);
 }
@@ -445,7 +568,8 @@ function openLetter(id) {
   state.modal.submittingVote = false;
   state.modal.submittingReply = false;
   state.modal.replies = [];
-  $("#modalLabel").textContent = item.caseType === "subjective" ? "주관식 고민 편지" : "밸런스 고민 편지";
+  $("#modalLabel").textContent =
+    item.caseType === "subjective" ? "주관식 고민 편지" : "밸런스 고민 편지";
   $("#modalTitle").textContent = item.title;
   $("#modalDescription").textContent = item.description;
   $("#modalOptionA").textContent = item.optionA || "";
@@ -457,20 +581,31 @@ function openLetter(id) {
   renderReplies();
   setModalStep("closed");
   $("#letterModal").showModal();
-  repository.listReplies(id).then(replies => {
-    if (state.modal.caseId !== id) return;
-    state.modal.replies = replies;
-    renderReplies();
-  }).catch(error => {
-    console.warn("Could not load replies:", error);
-    if (state.modal.caseId === id) $("#replyStatus").textContent = "답변을 불러오지 못했어요.";
-  });
+  repository
+    .listReplies(id)
+    .then((replies) => {
+      if (state.modal.caseId !== id) return;
+      state.modal.replies = replies;
+      renderReplies();
+    })
+    .catch((error) => {
+      console.warn("Could not load replies:", error);
+      if (state.modal.caseId === id)
+        $("#replyStatus").textContent = "답변을 불러오지 못했어요.";
+    });
   requestAnimationFrame(() => {
-    if ($("#letterModal").open && state.modal.caseId === id) setModalStep("unfolding");
+    if ($("#letterModal").open && state.modal.caseId === id)
+      setModalStep("unfolding");
   });
   if (supabase) {
     state.modal.refreshTimer = window.setInterval(async () => {
-      if (state.modal.caseId !== id || state.modal.step !== "balance" || state.modal.submittingVote || state.modal.submittingReply) return;
+      if (
+        state.modal.caseId !== id ||
+        state.modal.step !== "balance" ||
+        state.modal.submittingVote ||
+        state.modal.submittingReply
+      )
+        return;
       try {
         const current = getCase(id);
         if (!current || state.modal.caseId !== id) return;
@@ -490,7 +625,9 @@ function openLetter(id) {
       }
     }, 6000);
   }
-  const delay = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 620;
+  const delay = matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? 0
+    : 620;
   state.modal.timer = setTimeout(() => {
     setModalStep("paper");
     state.modal.timer = setTimeout(() => setModalStep("balance"), delay);
@@ -511,16 +648,22 @@ function renderReplies() {
   const replies = state.modal.replies;
   $("#replyCount").textContent = `답변 ${replies.length}개`;
   if (!replies.length) {
-    list.innerHTML = '<p class="reply-empty">아직 답변이 없어요. 첫 번째 생각을 나눠주세요.</p>';
+    list.innerHTML =
+      '<p class="reply-empty">아직 답변이 없어요. 첫 번째 생각을 나눠주세요.</p>';
     return;
   }
-  list.innerHTML = replies.map(reply => {
-    const date = new Date(reply.created_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
-    return `<article class="reply-item">
+  list.innerHTML = replies
+    .map((reply) => {
+      const date = new Date(reply.created_at).toLocaleString("ko-KR", {
+        dateStyle: "short",
+        timeStyle: "short",
+      });
+      return `<article class="reply-item">
       <p>${escapeHtml(reply.body)}</p>
       <small>익명 · ${escapeHtml(date)}</small>
     </article>`;
-  }).join("");
+    })
+    .join("");
 }
 function renderBalance(item) {
   if (!item) return;
@@ -540,10 +683,12 @@ function renderBalance(item) {
   $("#voteA").classList.toggle("is-selected", ownChoice === "a");
   $("#voteB").classList.toggle("is-selected", ownChoice === "b");
   const voteLocked = Boolean(ownChoice);
-  $("#voteA").disabled = state.modal.step !== "balance" || state.modal.submittingVote || voteLocked;
-  $("#voteB").disabled = state.modal.step !== "balance" || state.modal.submittingVote || voteLocked;
+  $("#voteA").disabled =
+    state.modal.step !== "balance" || state.modal.submittingVote || voteLocked;
+  $("#voteB").disabled =
+    state.modal.step !== "balance" || state.modal.submittingVote || voteLocked;
   $("#voteSummary").textContent = total
-    ? `A ${Math.round(a / total * 100)}% · B ${Math.round(b / total * 100)}% · ${total}표${voteLocked ? " · 투표 완료" : ""}`
+    ? `A ${Math.round((a / total) * 100)}% · B ${Math.round((b / total) * 100)}% · ${total}표${voteLocked ? " · 투표 완료" : ""}`
     : "첫 투표를 기다리고 있어요.";
 }
 
@@ -551,9 +696,10 @@ function releaseVoteHearts(choice) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const pan = $(`.scale-pan-${choice}`);
   if (!pan) return;
-  const colors = choice === "a"
-    ? ["#e85f91", "#f28bb0", "#d94f7e"]
-    : ["#5c91d5", "#83b1ed", "#477fc4"];
+  const colors =
+    choice === "a"
+      ? ["#e85f91", "#f28bb0", "#d94f7e"]
+      : ["#5c91d5", "#83b1ed", "#477fc4"];
   const drift = [-32, 19, -15, 33, -26, 12];
   for (let i = 0; i < 6; i += 1) {
     const heart = document.createElement("span");
@@ -565,7 +711,9 @@ function releaseVoteHearts(choice) {
     heart.style.setProperty("--heart-delay", `${i * 90}ms`);
     heart.style.setProperty("--heart-size", `${15 + (i % 3) * 4}px`);
     pan.append(heart);
-    heart.addEventListener("animationend", () => heart.remove(), { once: true });
+    heart.addEventListener("animationend", () => heart.remove(), {
+      once: true,
+    });
   }
 }
 async function castVote(choice) {
@@ -576,7 +724,8 @@ async function castVote(choice) {
   state.modal.submittingVote = true;
   const previousChoice = state.userVotes[item.id];
   const previousVotes = { ...item.votes };
-  if (previousChoice) item.votes[previousChoice] = Math.max(0, item.votes[previousChoice] - 1);
+  if (previousChoice)
+    item.votes[previousChoice] = Math.max(0, item.votes[previousChoice] - 1);
   item.votes[choice] += 1;
   state.userVotes[item.id] = choice;
   storage.set(supabase ? "lb-cloud-votes" : "lb-votes", state.userVotes);
@@ -628,7 +777,8 @@ async function submitReply(event) {
     renderReplies();
   } catch (error) {
     console.error("Could not create reply:", error);
-    status.textContent = "답변을 저장하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.";
+    status.textContent =
+      "답변을 저장하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.";
   } finally {
     state.modal.submittingReply = false;
     $("#replySubmit").disabled = false;
@@ -640,14 +790,22 @@ function validateForm(values) {
     ["title", "titleError", 100],
     ["description", "descriptionError", 200],
   ];
-  if (values.caseType === "balance") fields.push(["optionA", "optionAError", 60], ["optionB", "optionBError", 60]);
+  if (values.caseType === "balance")
+    fields.push(
+      ["optionA", "optionAError", 60],
+      ["optionB", "optionBError", 60],
+    );
   else {
     $("#optionAError").textContent = "";
     $("#optionBError").textContent = "";
   }
   let valid = true;
   for (const [key, errorId, max] of fields) {
-    const message = !values[key] ? "내용을 입력해 주세요." : values[key].length > max ? `${max}자 이내로 입력해 주세요.` : "";
+    const message = !values[key]
+      ? "내용을 입력해 주세요."
+      : values[key].length > max
+        ? `${max}자 이내로 입력해 주세요.`
+        : "";
     $(`#${errorId}`).textContent = message;
     if (message) valid = false;
   }
@@ -658,11 +816,19 @@ function validateForm(values) {
   return valid;
 }
 function updateCharCounts() {
-  const pairs = [["newTitle", "titleCount", 100], ["newDescription", "descriptionCount", 200], ["newOptionA", "optionACount", 60], ["newOptionB", "optionBCount", 60]];
-  for (const [inputId, countId, limit] of pairs) $(`#${countId}`).textContent = `${$(`#${inputId}`).value.length} / ${limit}`;
+  const pairs = [
+    ["newTitle", "titleCount", 100],
+    ["newDescription", "descriptionCount", 200],
+    ["newOptionA", "optionACount", 60],
+    ["newOptionB", "optionBCount", 60],
+  ];
+  for (const [inputId, countId, limit] of pairs)
+    $(`#${countId}`).textContent =
+      `${$(`#${inputId}`).value.length} / ${limit}`;
 }
 function updateCaseType() {
-  const subjective = $("input[name='case_type']:checked").value === "subjective";
+  const subjective =
+    $("input[name='case_type']:checked").value === "subjective";
   $("#optionFields").hidden = subjective;
 }
 function captureFormState() {
@@ -701,14 +867,23 @@ async function submitLetter(event) {
     $("#createForm").reset();
     updateCaseType();
     state.form.values = {};
-    for (const id of ["titleError", "descriptionError", "optionAError", "optionBError"]) $(`#${id}`).textContent = "";
+    for (const id of [
+      "titleError",
+      "descriptionError",
+      "optionAError",
+      "optionBError",
+    ])
+      $(`#${id}`).textContent = "";
     updateCharCounts();
-    $("#formStatus").textContent = supabase ? "익명 고민이 편지함에 도착했어요." : "이 브라우저에 고민을 저장했어요.";
+    $("#formStatus").textContent = supabase
+      ? "익명 고민이 편지함에 도착했어요."
+      : "이 브라우저에 고민을 저장했어요.";
     $("#letterBoard").scrollIntoView({ behavior: "smooth", block: "start" });
     showToast("고민 편지를 등록했어요.");
   } catch (error) {
     console.error("Could not create letter:", error);
-    $("#formStatus").textContent = "등록하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.";
+    $("#formStatus").textContent =
+      "등록하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.";
   } finally {
     state.form.submitting = false;
     $("#submitLetter").disabled = false;
@@ -724,7 +899,12 @@ function bindEvents() {
   };
   const showBoardPage = (replace = false) => {
     delete document.body.dataset.view;
-    if (replace) history.replaceState({ view: "board" }, "", location.pathname + location.search);
+    if (replace)
+      history.replaceState(
+        { view: "board" },
+        "",
+        location.pathname + location.search,
+      );
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const showArchivePage = (push = true) => {
@@ -750,28 +930,35 @@ function bindEvents() {
   });
   if (location.hash === "#write") showWritePage(false);
   else if (location.hash === "#archive") showArchivePage(false);
-  $("#letterGrid").addEventListener("click", event => {
+  $("#letterGrid").addEventListener("click", (event) => {
     const card = event.target.closest("[data-case-id]");
     if (!card) return;
-    if (matchMedia("(hover: none)").matches && !card.classList.contains("is-open")) {
+    if (
+      matchMedia("(hover: none)").matches &&
+      !card.classList.contains("is-open")
+    ) {
       card.classList.add("is-open");
       return;
     }
     openLetter(card.dataset.caseId);
   });
   $("#closeModal").addEventListener("click", () => $("#letterModal").close());
-  $("#letterModal").addEventListener("click", event => {
+  $("#letterModal").addEventListener("click", (event) => {
     if (event.target === $("#letterModal")) $("#letterModal").close();
   });
   $("#letterModal").addEventListener("close", closeLetter);
   $("#voteA").addEventListener("click", () => castVote("a"));
   $("#voteB").addEventListener("click", () => castVote("b"));
   $("#createForm").addEventListener("submit", submitLetter);
-  $$("#createForm input, #createForm textarea").forEach(input => input.addEventListener("input", captureFormState));
-  $$("#createForm input[name='case_type']").forEach(input => input.addEventListener("change", () => {
-    updateCaseType();
-    captureFormState();
-  }));
+  $$("#createForm input, #createForm textarea").forEach((input) =>
+    input.addEventListener("input", captureFormState),
+  );
+  $$("#createForm input[name='case_type']").forEach((input) =>
+    input.addEventListener("change", () => {
+      updateCaseType();
+      captureFormState();
+    }),
+  );
   $("#replyForm").addEventListener("submit", submitReply);
   $("#replyInput").addEventListener("input", () => {
     $("#replyCharCount").textContent = `${$("#replyInput").value.length} / 500`;
@@ -790,23 +977,32 @@ async function init() {
   updateCharCounts();
   updateBoard();
   if (!supabase) {
-    const [cases, results] = await Promise.all([repository.list(), repository.listOwnResults()]);
+    const [cases, results] = await Promise.all([
+      repository.list(),
+      repository.listOwnResults(),
+    ]);
     state.cases = cases;
     state.results = results;
     updateBoard();
     startExpiryTimers();
-    $("#boardStatus").textContent = "고민과 익명 답변은 이 브라우저에 저장됩니다.";
+    $("#boardStatus").textContent =
+      "고민과 익명 답변은 이 브라우저에 저장됩니다.";
     return;
   }
   $("#boardStatus").textContent = "Supabase에서 편지를 불러오고 있어요…";
   try {
-    [state.cases, state.results] = await Promise.all([repository.list(), repository.listOwnResults()]);
+    [state.cases, state.results] = await Promise.all([
+      repository.list(),
+      repository.listOwnResults(),
+    ]);
     updateBoard();
     startExpiryTimers();
-    $("#boardStatus").textContent = "공유된 고민 편지예요. 투표와 주관식 답변은 모든 방문자에게 반영됩니다.";
+    $("#boardStatus").textContent =
+      "공유된 고민 편지예요. 투표와 주관식 답변은 모든 방문자에게 반영됩니다.";
   } catch (error) {
     console.error("Could not load letters:", error);
-    $("#boardStatus").textContent = "편지를 불러오지 못했어요. Supabase 설정과 테이블 권한을 확인해 주세요.";
+    $("#boardStatus").textContent =
+      "편지를 불러오지 못했어요. Supabase 설정과 테이블 권한을 확인해 주세요.";
   }
 }
 
