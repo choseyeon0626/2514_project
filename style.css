@@ -31,6 +31,15 @@ body {
   color: var(--ink);
   background: #faf9f7;
 }
+back-navigation {
+  position: fixed;
+  z-index: 1000;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  width: 100%;
+  max-width: none;
+  background: #faf9f7;
+}
 button,
 input,
 textarea {

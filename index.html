@@ -18,6 +18,8 @@
 </head>
 
 <body>
+  <back-navigation fallback="https://choseyeon0626.github.io/year_end_PresentProject/"></back-navigation>
+
   <main id="mainPage">
     <section class="shrink-hero" id="shrinkHero" aria-labelledby="heroTitle">
       <div class="hero-stickers" aria-hidden="true">
@@ -172,6 +174,86 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    class BackNavigation extends HTMLElement {
+      connectedCallback() {
+        if (this.shadowRoot) return;
+
+        const root = this.attachShadow({ mode: "open" });
+        root.innerHTML = `
+        <style>
+          :host {
+            display: flex;
+            width: 100%;
+            max-width: 402px;
+            height: 44px;
+            align-items: center;
+            gap: 4px;
+          }
+
+          button {
+            display: flex;
+            width: 44px;
+            height: 44px;
+            flex: 0 0 44px;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            color: #1f1f1f;
+            background: transparent;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            font: inherit;
+            font-size: 14px;
+          }
+
+          button:hover {
+            background: #dedede;
+          }
+
+          button:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: 2px;
+          }
+
+          button svg {
+            display: block;
+            width: 44px;
+            height: 44px;
+            flex: 0 0 44px;
+          }
+
+          .label {
+            white-space: nowrap;
+            color: #1f1f1f;
+            font-size: 14px;
+          }
+
+          @media (prefers-reduced-motion: no-preference) {
+            button {
+              transition: background-color 150ms ease;
+            }
+          }
+        </style>
+        <button type="button" aria-label="메인 홈으로 이동">
+          <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <path d="M26 30L18 22L26 14" stroke="#1F1F1F" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <span class="label">메인 홈으로</span>
+      `;
+
+        root.querySelector("button").addEventListener("click", () => {
+          window.location.assign(this.getAttribute("fallback") || "/");
+        });
+      }
+    }
+
+    customElements.define("back-navigation", BackNavigation);
+  </script>
 </body>
 
 </html>
