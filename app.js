@@ -89,6 +89,8 @@ const state = {
   deadline: {
     interval: 0,
     refreshing: false,
+    boardSyncInterval: 0,
+    syncingCases: false,
     serverOffsetMs: 0,
     syncInterval: 0,
   },
@@ -209,19 +211,21 @@ class CaseRepository {
       ];
     }
 
-    const [
-      { data: rows, error: casesError },
-      { data: totals, error: votesError },
-    ] = await Promise.all([
-      supabase
-        .from("balance_cases")
-        .select("id,title,body,case_type,choice_a,choice_b,created_at")
-        .order("created_at", { ascending: false })
-        .limit(100),
-      supabase.rpc("get_balance_vote_totals"),
-    ]);
+    const { data: rows, error: casesError } = await supabase
+      .from("balance_cases")
+      .select("id,title,body,case_type,choice_a,choice_b,created_at")
+      .order("created_at", { ascending: false })
+      .limit(100);
     if (casesError) throw casesError;
-    if (votesError) throw votesError;
+    // Vote totals are optional; their RPC must not hide saved concerns.
+    let totals = [];
+    try {
+      const response = await supabase.rpc("get_balance_vote_totals");
+      if (response.error) throw response.error;
+      totals = response.data || [];
+    } catch (error) {
+      console.warn("Could not load vote totals:", error);
+    }
     const totalsById = Object.fromEntries(
       (totals || []).map((row) => [row.case_id, row]),
     );
@@ -246,15 +250,18 @@ class CaseRepository {
   async listOwnResults() {
     const now = Date.now() + state.deadline.serverOffsetMs;
     if (supabase) {
-      const [{ data: rows, error }, totals] = await Promise.all([
-        supabase
-          .from("balance_cases")
-          .select("id,title,body,case_type,choice_a,choice_b,created_at")
-          .order("created_at", { ascending: false })
-          .limit(1000),
-        this.voteTotals(),
-      ]);
+      const { data: rows, error } = await supabase
+        .from("balance_cases")
+        .select("id,title,body,case_type,choice_a,choice_b,created_at")
+        .order("created_at", { ascending: false })
+        .limit(1000);
       if (error) throw error;
+      let totals = {};
+      try {
+        totals = await this.voteTotals();
+      } catch (totalsError) {
+        console.warn("Could not load archived vote totals:", totalsError);
+      }
       const expiredRows = (rows || []).filter(
         (row) => Date.parse(row.created_at) + DAY_MS <= now,
       );
@@ -532,10 +539,17 @@ async function refreshAfterDeadline() {
 function startExpiryTimers() {
   clearInterval(state.deadline.interval);
   clearInterval(state.deadline.syncInterval);
+  clearInterval(state.deadline.boardSyncInterval);
   syncSeoulTime();
   state.deadline.syncInterval = window.setInterval(
     syncSeoulTime,
     15 * 60 * 1000,
+  );
+  // Static hosts such as GitHub Pages have no server push channel. Poll the
+  // shared table so concerns created in another browser appear automatically.
+  state.deadline.boardSyncInterval = window.setInterval(
+    refreshSharedCases,
+    15 * 1000,
   );
   state.deadline.interval = window.setInterval(() => {
     const nearest = state.cases
@@ -547,6 +561,27 @@ function startExpiryTimers() {
       refreshAfterDeadline();
     renderCaseTimers();
   }, 1000);
+}
+
+async function refreshSharedCases() {
+  if (!supabase || state.deadline.syncingCases) return;
+  state.deadline.syncingCases = true;
+  try {
+    const cases = await repository.list();
+    state.cases = cases;
+    if (
+      state.modal.caseId &&
+      !getCase(state.modal.caseId) &&
+      $("#letterModal").open
+    )
+      $("#letterModal").close();
+    updateBoard();
+    if (state.modal.step === "balance") renderBalance(getCase(state.modal.caseId));
+  } catch (error) {
+    console.warn("Could not refresh shared concerns:", error);
+  } finally {
+    state.deadline.syncingCases = false;
+  }
 }
 
 function setModalStep(step) {
@@ -1035,12 +1070,16 @@ async function init() {
   }
   $("#boardStatus").textContent = "Supabase에서 편지를 불러오고 있어요…";
   try {
-    [state.cases, state.results] = await Promise.all([
-      repository.list(),
-      repository.listOwnResults(),
-    ]);
+    const casesPromise = repository.list();
+    const resultsPromise = repository.listOwnResults();
+    state.cases = await casesPromise;
     updateBoard();
     startExpiryTimers();
+    try {
+      state.results = await resultsPromise;
+    } catch (archiveError) {
+      console.warn("Could not load archived concerns:", archiveError);
+    }
     $("#boardStatus").textContent =
       "공유된 고민 편지예요. 투표와 주관식 답변은 모든 방문자에게 반영됩니다.";
   } catch (error) {

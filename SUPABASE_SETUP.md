@@ -1,16 +1,16 @@
-# Supabase setup
+# Supabase and GitHub Pages
 
-The app is currently in **mock mode**. It starts with an empty board and stores letters and votes in this browser's local storage. This works without a Supabase project.
+The app is configured to use Supabase (`dataMode: "supabase"` in `supabase-config.js`). This lets visitors on GitHub Pages read and submit concerns in one shared database. A concern submitted in another browser appears on the board after its next refresh check (every 15 seconds), or after reloading the page.
 
-To switch to a shared Supabase database:
+## Setup
 
-1. In the Supabase SQL Editor, run `supabase/schema.sql`.
-2. Replace the project URL and publishable key in `supabase-config.js`.
-3. Change `dataMode` from `"mock"` to `"supabase"`.
-4. Serve the folder from a static web host or local HTTP server. Do not open `index.html` with `file://`.
+1. Run `supabase/schema.sql` in the Supabase SQL Editor.
+2. Set the project URL and **publishable** key in `supabase-config.js`.
+3. Publish the app files, including `supabase-config.js`, to the GitHub Pages branch/folder.
+4. Open the published site over HTTPS and submit a concern from a second browser to confirm sharing.
 
-The app maps `balance_cases.title`, `body`, `case_type`, `choice_a`, and `choice_b`. Choose `subjective` for an open-ended concern; it has no A/B choices. Anonymous answers are stored in `balance_replies`. Votes are written through `cast_balance_vote` and totals are read from `get_balance_vote_totals`.
+The app reads `balance_cases.title`, `body`, `case_type`, `choice_a`, `choice_b`, and `created_at`. Choose `subjective` for an open-ended concern; it has no A/B choices. Anonymous answers are stored in `balance_replies`. Votes are written through `cast_balance_vote` and totals are read from `get_balance_vote_totals`.
 
-If you already set up Supabase before adding subjective concerns and replies, run the updated `supabase/schema.sql` again. It adds the case type and reply table and can be rerun safely.
+If the database was set up before subjective concerns and replies were added, run the updated `supabase/schema.sql` again. It can be rerun safely.
 
-Only put the publishable key in the browser config. Never put a `service_role` or secret key there. The SQL policies allow anonymous reads and inserts; the vote table itself is not readable from the client, and the RPC returns aggregate counts.
+Only put the publishable key in browser config. Never put a `service_role` or secret key there. The SQL policies allow anonymous reads and inserts; the vote table itself is not readable from the client, and the RPC returns aggregate counts.
