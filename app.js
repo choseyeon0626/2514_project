@@ -972,6 +972,20 @@ async function init() {
     console.error("Could not connect to Supabase:", error);
   }
   bindEvents();
+  const letterGrid = $("#letterGrid");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    letterGrid.classList.add("is-arranged");
+  } else {
+    const boardObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        letterGrid.classList.add("is-arranged");
+        boardObserver.disconnect();
+      },
+      { threshold: 0.12 },
+    );
+    boardObserver.observe($("#letterBoard"));
+  }
   setModalStep("closed");
   updateCaseType();
   updateCharCounts();
