@@ -932,7 +932,7 @@ async function submitLetter(event) {
   } catch (error) {
     console.error("Could not create letter:", error);
     $("#formStatus").textContent =
-      "등록하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.";
+      `등록 실패: ${error?.message || "저장 서비스 오류"}`;
   } finally {
     state.form.submitting = false;
     $("#submitLetter").disabled = false;
