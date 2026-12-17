@@ -44,14 +44,15 @@ function postExpiry(post) {
       : Infinity;
 }
 let supabase = null;
+let supabaseConnectionError = null;
 async function connectSupabaseIfConfigured() {
+  if (appConfig.dataMode !== "supabase") return;
   const ready =
-    appConfig.dataMode === "supabase" &&
     config?.url &&
     config?.publishableKey &&
     !config.url.includes("YOUR_PROJECT") &&
     !config.publishableKey.includes("YOUR_");
-  if (!ready) return;
+  if (!ready) throw new Error("Supabase URL or publishable key is missing.");
 
   if (!window.supabase?.createClient) {
     await new Promise((resolve, reject) => {
@@ -63,6 +64,8 @@ async function connectSupabaseIfConfigured() {
       document.head.append(script);
     });
   }
+  if (!window.supabase?.createClient)
+    throw new Error("Supabase client library did not load.");
   supabase = window.supabase.createClient(config.url, config.publishableKey);
 }
 const voterId = (() => {
@@ -717,6 +720,7 @@ function releaseVoteHearts(choice) {
   }
 }
 async function castVote(choice) {
+  if (supabaseConnectionError) return;
   if (state.modal.step !== "balance" || state.modal.submittingVote) return;
   const item = getCase(state.modal.caseId);
   if (!item || state.userVotes[item.id]) return;
@@ -751,6 +755,11 @@ async function castVote(choice) {
 
 async function submitReply(event) {
   event.preventDefault();
+  if (supabaseConnectionError) {
+    $("#replyStatus").textContent =
+      "공유 데이터베이스 연결을 확인할 수 없어 답글을 저장하지 못했어요. 페이지를 새로고침해 주세요.";
+    return;
+  }
   if (state.modal.step !== "balance" || state.modal.submittingReply) return;
   const caseId = state.modal.caseId;
   const body = $("#replyInput").value.trim();
@@ -843,6 +852,11 @@ function captureFormState() {
 }
 async function submitLetter(event) {
   event.preventDefault();
+  if (supabaseConnectionError) {
+    $("#formStatus").textContent =
+      "공유 데이터베이스 연결을 확인할 수 없어 편지를 저장하지 못했어요. 페이지를 새로고침해 주세요.";
+    return;
+  }
   if (state.form.submitting) return;
   const values = {
     title: $("#newTitle").value.trim(),
@@ -969,6 +983,7 @@ async function init() {
   try {
     await connectSupabaseIfConfigured();
   } catch (error) {
+    supabaseConnectionError = error;
     console.error("Could not connect to Supabase:", error);
   }
   bindEvents();
@@ -990,6 +1005,21 @@ async function init() {
   updateCaseType();
   updateCharCounts();
   updateBoard();
+  if (supabaseConnectionError) {
+    $("#boardStatus").textContent =
+      "공유 데이터베이스에 연결하지 못했어요. 연결을 확인한 뒤 페이지를 새로고침해 주세요.";
+    [
+      "heroCreate",
+      "boardCreate",
+      "submitLetter",
+      "voteA",
+      "voteB",
+      "replySubmit",
+    ].forEach((id) => {
+      $("#" + id).disabled = true;
+    });
+    return;
+  }
   if (!supabase) {
     const [cases, results] = await Promise.all([
       repository.list(),
