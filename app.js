@@ -43,6 +43,20 @@ function postExpiry(post) {
       ? savedExpiry
       : Infinity;
 }
+function isTransientSupabaseError(error) {
+  const status = Number(
+    error?.status ?? error?.statusCode ?? error?.context?.status,
+  );
+  if (
+    [408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526].includes(
+      status,
+    )
+  )
+    return true;
+  return /failed to fetch|fetch failed|networkerror|network request failed|timed? ?out|temporar(?:y|ily)|\b(?:502|503|504|520|521|522|523|524|525|526)\b/i.test(
+    String(error?.message ?? error),
+  );
+}
 let supabase = null;
 let supabaseConnectionError = null;
 let supabaseReady = appConfig.dataMode !== "supabase";
@@ -330,27 +344,59 @@ class CaseRepository {
         source: "local",
       };
     }
-    const { data, error } = await supabase
-      .from("balance_cases")
-      .insert({
-        title: values.title,
-        body: values.description,
-        case_type: values.caseType,
-        choice_a: values.caseType === "balance" ? values.optionA : null,
-        choice_b: values.caseType === "balance" ? values.optionB : null,
-      })
-      .select("id,title,body,case_type,choice_a,choice_b,created_at")
-      .single();
-    if (error) throw error;
+    const postId = crypto.randomUUID
+      ? crypto.randomUUID()
+      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
+          const random = (Math.random() * 16) | 0;
+          return (char === "x" ? random : (random & 3) | 8).toString(16);
+        });
+    const post = {
+      id: postId,
+      title: values.title,
+      body: values.description,
+      case_type: values.caseType,
+      choice_a: values.caseType === "balance" ? values.optionA : null,
+      choice_b: values.caseType === "balance" ? values.optionB : null,
+    };
+    const columns = "id,title,body,case_type,choice_a,choice_b,created_at";
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const { data, error } = await supabase
+          .from("balance_cases")
+          .insert(post)
+          .select(columns)
+          .single();
+        if (error?.code === "23505") {
+          // A prior attempt may have reached the database but lost its reply.
+          const { data: existing, error: lookupError } = await supabase
+            .from("balance_cases")
+            .select(columns)
+            .eq("id", postId)
+            .maybeSingle();
+          if (!lookupError && existing) return this.toCase(existing);
+        }
+        if (error) throw error;
+        return this.toCase(data);
+      } catch (error) {
+        if (!isTransientSupabaseError(error) || attempt === 2) throw error;
+        await new Promise((resolve) =>
+          setTimeout(resolve, 500 * 2 ** attempt),
+        );
+      }
+    }
+    throw new Error("Supabase did not confirm the concern submission.");
+  }
+
+  toCase(row) {
     return {
-      id: data.id,
-      title: data.title,
-      description: data.body,
-      caseType: data.case_type,
-      optionA: data.choice_a,
-      optionB: data.choice_b,
-      createdAt: data.created_at,
-      expiresAt: new Date(Date.parse(data.created_at) + DAY_MS).toISOString(),
+      id: row.id,
+      title: row.title,
+      description: row.body,
+      caseType: row.case_type,
+      optionA: row.choice_a,
+      optionB: row.choice_b,
+      createdAt: row.created_at,
+      expiresAt: new Date(Date.parse(row.created_at) + DAY_MS).toISOString(),
       votes: { a: 0, b: 0 },
       source: "remote",
     };
@@ -937,8 +983,10 @@ async function submitLetter(event) {
     showToast("고민 편지를 등록했어요.");
   } catch (error) {
     console.error("Could not create letter:", error);
+    const errorCode = error?.status ?? error?.statusCode ?? error?.code;
     $("#formStatus").textContent =
-      `등록 실패: ${error?.message || "저장 서비스 오류"}`;
+      `\uB4F1\uB85D \uC2E4\uD328${errorCode ? ` (${errorCode})` : ""}: ` +
+      `${error?.message || "\uC800\uC7A5 \uC11C\uBE44\uC2A4 \uC624\uB958"}`;
   } finally {
     state.form.submitting = false;
     $("#submitLetter").disabled = false;
