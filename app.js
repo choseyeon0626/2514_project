@@ -45,6 +45,7 @@ function postExpiry(post) {
 }
 let supabase = null;
 let supabaseConnectionError = null;
+let supabaseReady = appConfig.dataMode !== "supabase";
 async function connectSupabaseIfConfigured() {
   if (appConfig.dataMode !== "supabase") return;
   const ready =
@@ -67,6 +68,7 @@ async function connectSupabaseIfConfigured() {
   if (!window.supabase?.createClient)
     throw new Error("Supabase client library did not load.");
   supabase = window.supabase.createClient(config.url, config.publishableKey);
+  supabaseReady = true;
 }
 const voterId = (() => {
   let id = storage.get("lb-voter-id", "");
@@ -892,6 +894,10 @@ async function submitLetter(event) {
       "공유 데이터베이스 연결을 확인할 수 없어 편지를 저장하지 못했어요. 페이지를 새로고침해 주세요.";
     return;
   }
+  if (!supabaseReady) {
+    $("#formStatus").textContent = "DB에 연결 중이에요. 잠시 후 다시 보내주세요.";
+    return;
+  }
   if (state.form.submitting) return;
   const values = {
     title: $("#newTitle").value.trim(),
@@ -1015,13 +1021,16 @@ function bindEvents() {
 }
 
 async function init() {
+  // Bind navigation before waiting on Supabase so the write page opens even
+  // when a third-party script or the database connection is slow.
+  bindEvents();
   try {
     await connectSupabaseIfConfigured();
   } catch (error) {
     supabaseConnectionError = error;
+    supabaseReady = false;
     console.error("Could not connect to Supabase:", error);
   }
-  bindEvents();
   const letterGrid = $("#letterGrid");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     letterGrid.classList.add("is-arranged");
