@@ -935,10 +935,20 @@ function captureFormState() {
 }
 async function submitLetter(event) {
   event.preventDefault();
-  if (supabaseConnectionError) {
-    $("#formStatus").textContent =
-      "공유 데이터베이스 연결을 확인할 수 없어 편지를 저장하지 못했어요. 페이지를 새로고침해 주세요.";
-    return;
+  if (state.form.submitting) return;
+  if (appConfig.dataMode === "supabase" && !supabase) {
+    $("#formStatus").textContent = "DB\uC5D0 \uB2E4\uC2DC \uC5F0\uACB0\uD558\uACE0 \uC788\uC5B4\uC694...";
+    try {
+      supabaseConnectionError = null;
+      await connectSupabaseIfConfigured();
+    } catch (error) {
+      supabaseConnectionError = error;
+      supabaseReady = false;
+      console.error("Could not reconnect to Supabase:", error);
+      $("#formStatus").textContent =
+        `DB\uC5F0\uACB0 \uC2E4\uD328: ${error?.message || "\uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694."}`;
+      return;
+    }
   }
   if (!supabaseReady) {
     $("#formStatus").textContent = "DB에 연결 중이에요. 잠시 후 다시 보내주세요.";
@@ -1101,7 +1111,6 @@ async function init() {
     $("#boardStatus").textContent =
       "공유 데이터베이스에 연결하지 못했어요. 연결을 확인한 뒤 페이지를 새로고침해 주세요.";
     [
-      "submitLetter",
       "voteA",
       "voteB",
       "replySubmit",
