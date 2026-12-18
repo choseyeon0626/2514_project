@@ -1053,8 +1053,6 @@ async function init() {
     $("#boardStatus").textContent =
       "공유 데이터베이스에 연결하지 못했어요. 연결을 확인한 뒤 페이지를 새로고침해 주세요.";
     [
-      "heroCreate",
-      "boardCreate",
       "submitLetter",
       "voteA",
       "voteB",
