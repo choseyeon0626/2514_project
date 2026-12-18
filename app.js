@@ -57,13 +57,13 @@ function isTransientSupabaseError(error) {
     String(error?.message ?? error),
   );
 }
-let supabase = null;
+let supabaseClient = null;
 let supabaseConnectionError = null;
 let supabaseReady = appConfig.dataMode !== "supabase";
 let localOnly = appConfig.dataMode !== "supabase";
 function useLocalMode(error) {
   if (error) console.warn("Switching to browser-only storage:", error);
-  if (supabase && typeof state !== "undefined") {
+  if (supabaseClient && typeof state !== "undefined") {
     const savedPosts = storage.get("lb-posts", []);
     const posts = Array.isArray(savedPosts) ? savedPosts : [];
     for (const item of state.cases) {
@@ -94,7 +94,7 @@ function useLocalMode(error) {
       );
     }
   }
-  supabase = null;
+  supabaseClient = null;
   supabaseConnectionError = null;
   supabaseReady = true;
   localOnly = true;
@@ -124,7 +124,7 @@ async function connectSupabaseIfConfigured() {
   }
   if (!window.supabase?.createClient)
     throw new Error("Supabase client library did not load.");
-  supabase = window.supabase.createClient(config.url, config.publishableKey);
+  supabaseClient = window.supabase.createClient(config.url, config.publishableKey);
   supabaseReady = true;
   localOnly = false;
 }
@@ -164,13 +164,13 @@ const state = {
     replies: [],
   },
   form: { submitting: false, values: {} },
-  userVotes: storage.get(supabase ? "lb-cloud-votes" : "lb-votes", {}),
+  userVotes: storage.get(supabaseClient ? "lb-cloud-votes" : "lb-votes", {}),
 };
 
 class CaseRepository {
   async voteTotals() {
-    if (!supabase) return {};
-    const { data, error } = await supabase.rpc("get_balance_vote_totals");
+    if (!supabaseClient) return {};
+    const { data, error } = await supabaseClient.rpc("get_balance_vote_totals");
     if (error) throw error;
     return Object.fromEntries(
       (data || []).map((row) => [
@@ -185,7 +185,7 @@ class CaseRepository {
 
   async replyCounts(caseIds) {
     if (!caseIds.length) return {};
-    if (!supabase) {
+    if (!supabaseClient) {
       const replies = storage.get("lb-replies", []);
       return (Array.isArray(replies) ? replies : []).reduce((counts, reply) => {
         if (caseIds.includes(reply.case_id))
@@ -194,7 +194,7 @@ class CaseRepository {
       }, {});
     }
     try {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseClient
         .from("balance_replies")
         .select("case_id")
         .in("case_id", caseIds);
@@ -210,14 +210,14 @@ class CaseRepository {
   }
 
   async listReplies(caseId) {
-    if (!supabase) {
+    if (!supabaseClient) {
       const replies = storage.get("lb-replies", []);
       return (Array.isArray(replies) ? replies : [])
         .filter((reply) => reply.case_id === caseId)
         .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
     }
     try {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseClient
         .from("balance_replies")
         .select("id,case_id,body,created_at")
         .eq("case_id", caseId)
@@ -231,7 +231,7 @@ class CaseRepository {
   }
 
   async createReply(caseId, body) {
-    if (!supabase) {
+    if (!supabaseClient) {
       const reply = {
         id: `reply-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         case_id: caseId,
@@ -246,7 +246,7 @@ class CaseRepository {
       return reply;
     }
     try {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseClient
         .from("balance_replies")
         .insert({ case_id: caseId, body })
         .select("id,case_id,body,created_at")
@@ -261,7 +261,7 @@ class CaseRepository {
 
   async list() {
     const now = Date.now() + state.deadline.serverOffsetMs;
-    if (!supabase) {
+    if (!supabaseClient) {
       const posts = storage.get("lb-posts", []);
       return [
         ...(Array.isArray(posts) ? posts : [])
@@ -288,7 +288,7 @@ class CaseRepository {
 
     let rows;
     try {
-      const response = await supabase
+      const response = await supabaseClient
         .from("balance_cases")
         .select("id,title,body,case_type,choice_a,choice_b,created_at")
         .order("created_at", { ascending: false })
@@ -302,7 +302,7 @@ class CaseRepository {
     // Vote totals are optional; their RPC must not hide saved concerns.
     let totals = [];
     try {
-      const response = await supabase.rpc("get_balance_vote_totals");
+      const response = await supabaseClient.rpc("get_balance_vote_totals");
       if (response.error) throw response.error;
       totals = response.data || [];
     } catch (error) {
@@ -331,8 +331,8 @@ class CaseRepository {
 
   async listOwnResults() {
     const now = Date.now() + state.deadline.serverOffsetMs;
-    if (supabase) {
-      const { data: rows, error } = await supabase
+    if (supabaseClient) {
+      const { data: rows, error } = await supabaseClient
         .from("balance_cases")
         .select("id,title,body,case_type,choice_a,choice_b,created_at")
         .order("created_at", { ascending: false })
@@ -383,7 +383,7 @@ class CaseRepository {
   }
 
   async create(values) {
-    if (!supabase) {
+    if (!supabaseClient) {
       const createdAt = new Date();
       const post = {
         id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -428,14 +428,14 @@ class CaseRepository {
     try {
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
-          const { data, error } = await supabase
+          const { data, error } = await supabaseClient
             .from("balance_cases")
             .insert(post)
             .select(columns)
             .single();
           if (error?.code === "23505") {
             // A prior attempt may have reached the database but lost its reply.
-            const { data: existing, error: lookupError } = await supabase
+            const { data: existing, error: lookupError } = await supabaseClient
               .from("balance_cases")
               .select(columns)
               .eq("id", postId)
@@ -474,9 +474,9 @@ class CaseRepository {
   }
 
   async vote(caseId, choice) {
-    if (!supabase) return;
+    if (!supabaseClient) return;
     try {
-      const { error } = await supabase.rpc("cast_balance_vote", {
+      const { error } = await supabaseClient.rpc("cast_balance_vote", {
         p_case_id: caseId,
         p_choice: choice,
         p_voter_id: voterId,
@@ -687,7 +687,7 @@ function startExpiryTimers() {
 }
 
 async function refreshSharedCases() {
-  if (!supabase || state.deadline.syncingCases) return;
+  if (!supabaseClient || state.deadline.syncingCases) return;
   state.deadline.syncingCases = true;
   try {
     const cases = await repository.list();
@@ -760,7 +760,7 @@ function openLetter(id) {
     if ($("#letterModal").open && state.modal.caseId === id)
       setModalStep("unfolding");
   });
-  if (supabase) {
+  if (supabaseClient) {
     state.modal.refreshTimer = window.setInterval(async () => {
       if (
         state.modal.caseId !== id ||
@@ -892,14 +892,14 @@ async function castVote(choice) {
     item.votes[previousChoice] = Math.max(0, item.votes[previousChoice] - 1);
   item.votes[choice] += 1;
   state.userVotes[item.id] = choice;
-  storage.set(supabase ? "lb-cloud-votes" : "lb-votes", state.userVotes);
+  storage.set(supabaseClient ? "lb-cloud-votes" : "lb-votes", state.userVotes);
   renderBalance(item);
   updateBoard();
   try {
     const totals = await repository.vote(item.id, choice);
     if (totals?.[item.id]) item.votes = totals[item.id];
     showToast(
-      supabase
+      supabaseClient
         ? "선택을 반영했어요."
         : "선택을 이 브라우저에 저장했어요.",
     );
@@ -907,7 +907,7 @@ async function castVote(choice) {
     item.votes = previousVotes;
     if (previousChoice) state.userVotes[item.id] = previousChoice;
     else delete state.userVotes[item.id];
-    storage.set(supabase ? "lb-cloud-votes" : "lb-votes", state.userVotes);
+    storage.set(supabaseClient ? "lb-cloud-votes" : "lb-votes", state.userVotes);
     console.error("Vote failed:", error);
     showToast("투표를 저장하지 못했어요. 다시 시도해 주세요.");
   } finally {
@@ -946,7 +946,7 @@ async function submitReply(event) {
     state.modal.replies.push(reply);
     $("#replyInput").value = "";
     $("#replyCharCount").textContent = "0 / 500";
-    status.textContent = supabase
+    status.textContent = supabaseClient
       ? "익명 답변이 등록됐어요."
       : "익명 답변을 이 브라우저에 저장했어요.";
     renderReplies();
@@ -1019,7 +1019,7 @@ function captureFormState() {
 async function submitLetter(event) {
   event.preventDefault();
   if (state.form.submitting) return;
-  if (appConfig.dataMode === "supabase" && !supabase && !localOnly) {
+  if (appConfig.dataMode === "supabase" && !supabaseClient && !localOnly) {
     $("#formStatus").textContent = "DB\uC5D0 \uB2E4\uC2DC \uC5F0\uACB0\uD558\uACE0 \uC788\uC5B4\uC694...";
     try {
       supabaseConnectionError = null;
@@ -1064,7 +1064,7 @@ async function submitLetter(event) {
     ])
       $(`#${id}`).textContent = "";
     updateCharCounts();
-    $("#formStatus").textContent = supabase
+    $("#formStatus").textContent = supabaseClient
       ? "익명 고민이 편지함에 도착했어요."
       : "이 브라우저에 고민을 저장했어요.";
     $("#letterBoard").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1183,7 +1183,7 @@ async function init() {
   updateCaseType();
   updateCharCounts();
   updateBoard();
-  if (!supabase) {
+  if (!supabaseClient) {
     const [cases, results] = await Promise.all([
       repository.list(),
       repository.listOwnResults(),
