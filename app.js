@@ -60,6 +60,49 @@ function isTransientSupabaseError(error) {
 let supabase = null;
 let supabaseConnectionError = null;
 let supabaseReady = appConfig.dataMode !== "supabase";
+let localOnly = appConfig.dataMode !== "supabase";
+function useLocalMode(error) {
+  if (error) console.warn("Switching to browser-only storage:", error);
+  if (supabase && typeof state !== "undefined") {
+    const savedPosts = storage.get("lb-posts", []);
+    const posts = Array.isArray(savedPosts) ? savedPosts : [];
+    for (const item of state.cases) {
+      if (posts.some((post) => post.id === item.id)) continue;
+      posts.push({
+        id: item.id,
+        title: item.title,
+        body: item.description,
+        case_type: item.caseType,
+        a: item.optionA,
+        b: item.optionB,
+        owner_id: voterId,
+        created_at: item.createdAt,
+        expires_at: item.expiresAt,
+      });
+    }
+    storage.set("lb-posts", posts);
+    if (state.modal.caseId && state.modal.replies.length) {
+      const savedReplies = storage.get("lb-replies", []);
+      const replies = Array.isArray(savedReplies) ? savedReplies : [];
+      storage.set(
+        "lb-replies",
+        replies.concat(
+          state.modal.replies.filter(
+            (reply) => !replies.some((saved) => saved.id === reply.id),
+          ),
+        ),
+      );
+    }
+  }
+  supabase = null;
+  supabaseConnectionError = null;
+  supabaseReady = true;
+  localOnly = true;
+  const status = $("#boardStatus");
+  if (status)
+    status.textContent =
+      "공유 데이터베이스에 연결할 수 없어 이 브라우저에만 저장합니다.";
+}
 async function connectSupabaseIfConfigured() {
   if (appConfig.dataMode !== "supabase") return;
   const ready =
@@ -83,6 +126,7 @@ async function connectSupabaseIfConfigured() {
     throw new Error("Supabase client library did not load.");
   supabase = window.supabase.createClient(config.url, config.publishableKey);
   supabaseReady = true;
+  localOnly = false;
 }
 const voterId = (() => {
   let id = storage.get("lb-voter-id", "");
@@ -149,15 +193,20 @@ class CaseRepository {
         return counts;
       }, {});
     }
-    const { data, error } = await supabase
-      .from("balance_replies")
-      .select("case_id")
-      .in("case_id", caseIds);
-    if (error) throw error;
-    return (data || []).reduce((counts, reply) => {
-      counts[reply.case_id] = (counts[reply.case_id] || 0) + 1;
-      return counts;
-    }, {});
+    try {
+      const { data, error } = await supabase
+        .from("balance_replies")
+        .select("case_id")
+        .in("case_id", caseIds);
+      if (error) throw error;
+      return (data || []).reduce((counts, reply) => {
+        counts[reply.case_id] = (counts[reply.case_id] || 0) + 1;
+        return counts;
+      }, {});
+    } catch (error) {
+      useLocalMode(error);
+      return this.replyCounts(caseIds);
+    }
   }
 
   async listReplies(caseId) {
@@ -167,13 +216,18 @@ class CaseRepository {
         .filter((reply) => reply.case_id === caseId)
         .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
     }
-    const { data, error } = await supabase
-      .from("balance_replies")
-      .select("id,case_id,body,created_at")
-      .eq("case_id", caseId)
-      .order("created_at", { ascending: true });
-    if (error) throw error;
-    return data || [];
+    try {
+      const { data, error } = await supabase
+        .from("balance_replies")
+        .select("id,case_id,body,created_at")
+        .eq("case_id", caseId)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      useLocalMode(error);
+      return this.listReplies(caseId);
+    }
   }
 
   async createReply(caseId, body) {
@@ -191,13 +245,18 @@ class CaseRepository {
       ]);
       return reply;
     }
-    const { data, error } = await supabase
-      .from("balance_replies")
-      .insert({ case_id: caseId, body })
-      .select("id,case_id,body,created_at")
-      .single();
-    if (error) throw error;
-    return data;
+    try {
+      const { data, error } = await supabase
+        .from("balance_replies")
+        .insert({ case_id: caseId, body })
+        .select("id,case_id,body,created_at")
+        .single();
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      useLocalMode(error);
+      return this.createReply(caseId, body);
+    }
   }
 
   async list() {
@@ -227,12 +286,19 @@ class CaseRepository {
       ];
     }
 
-    const { data: rows, error: casesError } = await supabase
-      .from("balance_cases")
-      .select("id,title,body,case_type,choice_a,choice_b,created_at")
-      .order("created_at", { ascending: false })
-      .limit(100);
-    if (casesError) throw casesError;
+    let rows;
+    try {
+      const response = await supabase
+        .from("balance_cases")
+        .select("id,title,body,case_type,choice_a,choice_b,created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (response.error) throw response.error;
+      rows = response.data;
+    } catch (error) {
+      useLocalMode(error);
+      return this.list();
+    }
     // Vote totals are optional; their RPC must not hide saved concerns.
     let totals = [];
     try {
@@ -359,32 +425,37 @@ class CaseRepository {
       choice_b: values.caseType === "balance" ? values.optionB : null,
     };
     const columns = "id,title,body,case_type,choice_a,choice_b,created_at";
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        const { data, error } = await supabase
-          .from("balance_cases")
-          .insert(post)
-          .select(columns)
-          .single();
-        if (error?.code === "23505") {
-          // A prior attempt may have reached the database but lost its reply.
-          const { data: existing, error: lookupError } = await supabase
+    try {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          const { data, error } = await supabase
             .from("balance_cases")
+            .insert(post)
             .select(columns)
-            .eq("id", postId)
-            .maybeSingle();
-          if (!lookupError && existing) return this.toCase(existing);
+            .single();
+          if (error?.code === "23505") {
+            // A prior attempt may have reached the database but lost its reply.
+            const { data: existing, error: lookupError } = await supabase
+              .from("balance_cases")
+              .select(columns)
+              .eq("id", postId)
+              .maybeSingle();
+            if (!lookupError && existing) return this.toCase(existing);
+          }
+          if (error) throw error;
+          return this.toCase(data);
+        } catch (error) {
+          if (!isTransientSupabaseError(error) || attempt === 2) throw error;
+          await new Promise((resolve) =>
+            setTimeout(resolve, 500 * 2 ** attempt),
+          );
         }
-        if (error) throw error;
-        return this.toCase(data);
-      } catch (error) {
-        if (!isTransientSupabaseError(error) || attempt === 2) throw error;
-        await new Promise((resolve) =>
-          setTimeout(resolve, 500 * 2 ** attempt),
-        );
       }
+      throw new Error("Supabase did not confirm the concern submission.");
+    } catch (error) {
+      useLocalMode(error);
+      return this.create(values);
     }
-    throw new Error("Supabase did not confirm the concern submission.");
   }
 
   toCase(row) {
@@ -404,13 +475,17 @@ class CaseRepository {
 
   async vote(caseId, choice) {
     if (!supabase) return;
-    const { error } = await supabase.rpc("cast_balance_vote", {
-      p_case_id: caseId,
-      p_choice: choice,
-      p_voter_id: voterId,
-    });
-    if (error) throw error;
-    return this.voteTotals();
+    try {
+      const { error } = await supabase.rpc("cast_balance_vote", {
+        p_case_id: caseId,
+        p_choice: choice,
+        p_voter_id: voterId,
+      });
+      if (error) throw error;
+      return this.voteTotals();
+    } catch (error) {
+      useLocalMode(error);
+    }
   }
 }
 const repository = new CaseRepository();
@@ -626,7 +701,9 @@ async function refreshSharedCases() {
     updateBoard();
     if (state.modal.step === "balance") renderBalance(getCase(state.modal.caseId));
   } catch (error) {
-    console.warn("Could not refresh shared concerns:", error);
+    useLocalMode(error);
+    state.cases = await repository.list();
+    updateBoard();
   } finally {
     state.deadline.syncingCases = false;
   }
@@ -821,7 +898,11 @@ async function castVote(choice) {
   try {
     const totals = await repository.vote(item.id, choice);
     if (totals?.[item.id]) item.votes = totals[item.id];
-    showToast("선택을 반영했어요.");
+    showToast(
+      supabase
+        ? "선택을 반영했어요."
+        : "선택을 이 브라우저에 저장했어요.",
+    );
   } catch (error) {
     item.votes = previousVotes;
     if (previousChoice) state.userVotes[item.id] = previousChoice;
@@ -865,7 +946,9 @@ async function submitReply(event) {
     state.modal.replies.push(reply);
     $("#replyInput").value = "";
     $("#replyCharCount").textContent = "0 / 500";
-    status.textContent = "익명 답변이 등록됐어요.";
+    status.textContent = supabase
+      ? "익명 답변이 등록됐어요."
+      : "익명 답변을 이 브라우저에 저장했어요.";
     renderReplies();
   } catch (error) {
     console.error("Could not create reply:", error);
@@ -936,18 +1019,13 @@ function captureFormState() {
 async function submitLetter(event) {
   event.preventDefault();
   if (state.form.submitting) return;
-  if (appConfig.dataMode === "supabase" && !supabase) {
+  if (appConfig.dataMode === "supabase" && !supabase && !localOnly) {
     $("#formStatus").textContent = "DB\uC5D0 \uB2E4\uC2DC \uC5F0\uACB0\uD558\uACE0 \uC788\uC5B4\uC694...";
     try {
       supabaseConnectionError = null;
       await connectSupabaseIfConfigured();
     } catch (error) {
-      supabaseConnectionError = error;
-      supabaseReady = false;
-      console.error("Could not reconnect to Supabase:", error);
-      $("#formStatus").textContent =
-        `DB\uC5F0\uACB0 \uC2E4\uD328: ${error?.message || "\uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694."}`;
-      return;
+      useLocalMode(error);
     }
   }
   if (!supabaseReady) {
@@ -1085,9 +1163,7 @@ async function init() {
   try {
     await connectSupabaseIfConfigured();
   } catch (error) {
-    supabaseConnectionError = error;
-    supabaseReady = false;
-    console.error("Could not connect to Supabase:", error);
+    useLocalMode(error);
   }
   const letterGrid = $("#letterGrid");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -1107,18 +1183,6 @@ async function init() {
   updateCaseType();
   updateCharCounts();
   updateBoard();
-  if (supabaseConnectionError) {
-    $("#boardStatus").textContent =
-      "공유 데이터베이스에 연결하지 못했어요. 연결을 확인한 뒤 페이지를 새로고침해 주세요.";
-    [
-      "voteA",
-      "voteB",
-      "replySubmit",
-    ].forEach((id) => {
-      $("#" + id).disabled = true;
-    });
-    return;
-  }
   if (!supabase) {
     const [cases, results] = await Promise.all([
       repository.list(),
@@ -1128,8 +1192,9 @@ async function init() {
     state.results = results;
     updateBoard();
     startExpiryTimers();
-    $("#boardStatus").textContent =
-      "고민과 익명 답변은 이 브라우저에 저장됩니다.";
+    $("#boardStatus").textContent = localOnly
+      ? "공유 DB를 사용할 수 없어 고민과 답변은 이 브라우저에만 저장됩니다."
+      : "고민과 익명 답변은 이 브라우저에 저장됩니다.";
     return;
   }
   $("#boardStatus").textContent = "Supabase에서 편지를 불러오고 있어요…";
@@ -1144,12 +1209,27 @@ async function init() {
     } catch (archiveError) {
       console.warn("Could not load archived concerns:", archiveError);
     }
-    $("#boardStatus").textContent =
-      "공유된 고민 편지예요. 투표와 주관식 답변은 모든 방문자에게 반영됩니다.";
+    $("#boardStatus").textContent = localOnly
+      ? "공유 DB를 사용할 수 없어 고민과 답변은 이 브라우저에만 저장됩니다."
+      : "공유된 고민 편지예요. 투표와 주관식 답변은 모든 방문자에게 반영됩니다.";
   } catch (error) {
-    console.error("Could not load letters:", error);
-    $("#boardStatus").textContent =
-      "편지를 불러오지 못했어요. Supabase 설정과 테이블 권한을 확인해 주세요.";
+    useLocalMode(error);
+    try {
+      const [cases, results] = await Promise.all([
+        repository.list(),
+        repository.listOwnResults(),
+      ]);
+      state.cases = cases;
+      state.results = results;
+      updateBoard();
+      startExpiryTimers();
+      $("#boardStatus").textContent =
+        "공유 DB를 사용할 수 없어 고민과 답변은 이 브라우저에만 저장됩니다.";
+    } catch (localError) {
+      console.error("Could not load browser-saved letters:", localError);
+      $("#boardStatus").textContent =
+        "편지를 불러오지 못했어요. 브라우저 저장 공간을 확인해 주세요.";
+    }
   }
 }
 

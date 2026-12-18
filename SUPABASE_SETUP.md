@@ -14,3 +14,7 @@ The app reads `balance_cases.title`, `body`, `case_type`, `choice_a`, `choice_b`
 If the database was set up before subjective concerns and replies were added, run the updated `supabase/schema.sql` again. It can be rerun safely.
 
 Only put the publishable key in browser config. Never put a `service_role` or secret key there. The SQL policies allow anonymous reads and inserts; the vote table itself is not readable from the client, and the RPC returns aggregate counts.
+
+## Browser-only fallback
+
+If Supabase cannot connect or a required table is unavailable, the app switches to browser storage automatically. Concerns, replies, and votes saved this way are only available in that browser and are not shared with other visitors. Once switched to browser-only mode, reload the page to try Supabase again.
